@@ -20,7 +20,6 @@ h3 {
 :focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
-  border-radius: var(--radius-sm);
 }
 
 .visually-hidden {
@@ -298,6 +297,10 @@ h3 {
   box-shadow: var(--shadow-sm);
 }
 
+.theme-switcher__btn.is-active:focus-visible {
+  box-shadow: var(--focus-ring), var(--shadow-sm);
+}
+
 /* ---------- Buttons ---------- */
 .ui-btn {
   display: inline-flex;
@@ -461,6 +464,18 @@ h3 {
     inset 3px 0 0 var(--accent);
 }
 
+.ui-tab.is-active:focus-visible {
+  box-shadow:
+    var(--focus-ring),
+    inset 0 -2px 0 var(--accent);
+}
+
+.ui-tabs--vertical .ui-tab.is-active:focus-visible {
+  box-shadow:
+    var(--focus-ring),
+    inset 3px 0 0 var(--accent);
+}
+
 .ui-tab__icon svg {
   width: 18px;
   height: 18px;
@@ -476,10 +491,6 @@ h3 {
   font-size: var(--text-xs);
   line-height: 20px;
   text-align: center;
-}
-
-.ui-tabpanel:focus-visible {
-  box-shadow: none;
 }
 
 /* ---------- Forms ---------- */

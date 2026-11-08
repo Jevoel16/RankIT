@@ -125,6 +125,10 @@
   box-shadow: var(--shadow-sm);
 }
 
+.segmented button[aria-pressed='true']:focus-visible {
+  box-shadow: var(--focus-ring), var(--shadow-sm);
+}
+
 .toolbar-field {
   min-width: min(320px, 100%);
 }
@@ -725,6 +729,10 @@
   border-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 10%, var(--panel));
   box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.event-card.is-active:focus-visible {
+  box-shadow: var(--focus-ring), inset 3px 0 0 var(--accent);
 }
 
 .event-card__name {
