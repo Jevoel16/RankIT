@@ -59,9 +59,8 @@
   display: grid;
   gap: var(--space-4);
   padding: var(--space-4);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   background: var(--panel-2);
-  border: 1px solid var(--border-subtle);
 }
 
 .card-block__head {
@@ -80,11 +79,7 @@
   display: grid;
   gap: var(--space-3);
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
-  align-items: start;
-}
-
-.inline-form > .ui-btn {
-  margin-top: 26px;
+  align-items: end;
 }
 
 .input-narrow {
@@ -116,7 +111,7 @@
   min-height: 34px;
   padding: 0 var(--space-4);
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: 7px;
   background: transparent;
   color: var(--muted);
   font-weight: 600;
@@ -218,9 +213,7 @@
 /* ---------- Toggles ---------- */
 .toggle-list {
   display: grid;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  overflow: hidden;
+  gap: var(--space-1);
 }
 
 .toggle-row {
@@ -229,10 +222,8 @@
   justify-content: space-between;
   gap: var(--space-4);
   padding: var(--space-4);
-}
-
-.toggle-row + .toggle-row {
-  border-top: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--panel-2);
 }
 
 .ui-switch {
@@ -287,9 +278,8 @@
   display: grid;
   gap: var(--space-1);
   padding: var(--space-4);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   background: var(--panel-2);
-  border: 1px solid var(--border-subtle);
 }
 
 .stat-tile__label {
@@ -378,9 +368,8 @@
   display: grid;
   gap: var(--space-2);
   padding: var(--space-4);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   background: var(--panel-2);
-  border: 1px solid var(--border-subtle);
 }
 
 .criteria-editor legend {
@@ -488,9 +477,9 @@
   display: grid;
   gap: var(--space-2);
   padding: var(--space-4);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   background: var(--panel-2);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid transparent;
 }
 
 .score-card:focus-within {
@@ -1013,7 +1002,7 @@
   margin-left: auto;
   display: flex;
   gap: var(--space-2);
-  opacity: 0.35;
+  opacity: 0.7;
   transition: opacity var(--duration) var(--ease);
 }
 
@@ -1256,10 +1245,6 @@
 
   .inline-form {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .inline-form > .ui-btn {
-    margin-top: 0;
   }
 
   .criteria-editor__head {
