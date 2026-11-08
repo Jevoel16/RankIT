@@ -123,7 +123,6 @@ export default function GrievancePage() {
       <ConsoleLayout
         consoleId="grievance"
         title="Grievances"
-        subtitle="Apply rule-based deductions and print the notes."
         toolbar={eventPicker}
         sections={[
           {
@@ -184,7 +183,6 @@ export default function GrievancePage() {
             render: () =>
               noEvents || (
                 <div className="form-stack">
-                  <p className="muted">Preview and download the deduction notes for the selected event.</p>
                   <div>
                     <Button
                       variant="primary"

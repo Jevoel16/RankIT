@@ -94,7 +94,7 @@ export default function CommunityHome() {
     <section className="community">
       <header className="community__hero">
         <div>
-          <p className="eyebrow">Live rankings</p>
+          <p className="eyebrow">Rankings</p>
           <h1>
             {view === 'event' ? payload?.event?.eventName : view === 'category' ? categoryName : 'Overall standings'}
           </h1>

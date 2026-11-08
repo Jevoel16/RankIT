@@ -123,7 +123,6 @@ export default function AuditTrailPanel() {
       <PrintReportPreviewModal
         open={previewOpen}
         title="Audit trail"
-        subtitle="Review before download or print"
         onClose={() => setPreviewOpen(false)}
         fileName={`audit_trail_${todayStamp()}.pdf`}
         pdfDocument={pdf}

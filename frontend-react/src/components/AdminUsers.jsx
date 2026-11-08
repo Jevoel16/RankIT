@@ -140,7 +140,7 @@ export function NewSignups() {
               />
               <Button
                 size="sm"
-                variant="primary"
+                variant="secondary"
                 loading={busyId === user._id}
                 disabled={Boolean(busyId) || !choice[user._id]}
                 onClick={() =>

@@ -84,17 +84,18 @@ export default function RecoveryPanel() {
                 <Button size="sm" variant="secondary" disabled={Boolean(busyId)} onClick={() => setResetting(user)}>
                   Reset password
                 </Button>
-              ) : (
+              ) : user.hasPassword ? (
                 <Button
                   size="sm"
                   variant="ghost"
                   loading={busyId === user._id}
-                  disabled={Boolean(busyId) || !user.hasPassword}
-                  title={user.hasPassword ? undefined : 'They must finish setting a password first.'}
+                  disabled={Boolean(busyId)}
                   onClick={() => promote(user)}
                 >
                   Make admin
                 </Button>
+              ) : (
+                <span className="muted">Password not set yet</span>
               )
           }
         ]}

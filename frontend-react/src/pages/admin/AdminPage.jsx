@@ -18,7 +18,6 @@ export default function AdminPage() {
     <ConsoleLayout
       consoleId="admin"
       title="Event Configuration"
-      subtitle="Set up events, assign roles and choose what the public sees."
       sections={[
         {
           id: 'events',

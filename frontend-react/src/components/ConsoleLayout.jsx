@@ -48,7 +48,7 @@ export default function ConsoleLayout({ consoleId, title, subtitle, sections, to
         )}
 
         <TabPanel baseId={baseId} id={activeSection?.id} active className="console__panel panel">
-          <h2 className="console__section-title">{activeSection?.label}</h2>
+          <h2 className={visible.length > 1 ? 'console__section-title' : 'visually-hidden'}>{activeSection?.label}</h2>
           {subtabs.length > 1 && (
             <Tabs
               baseId={subBaseId}

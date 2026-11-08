@@ -102,7 +102,6 @@ export default function UserDirectoryPanel() {
       <PrintReportPreviewModal
         open={previewOpen}
         title="Users directory"
-        subtitle="Review before download or print"
         onClose={() => setPreviewOpen(false)}
         fileName={`users_directory_${todayStamp()}.pdf`}
         pdfDocument={pdf}

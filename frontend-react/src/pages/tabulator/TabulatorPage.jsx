@@ -102,7 +102,7 @@ export default function TabulatorPage() {
       <ConsoleLayout
         consoleId="tabulator"
         title="Tabulation"
-        subtitle={event ? `${event.name} · ${event.category}` : 'Record judges’ scores as they come in.'}
+        subtitle={event ? `${event.name} · ${event.category}` : undefined}
         toolbar={eventPicker}
         sections={[
           {
@@ -140,9 +140,6 @@ export default function TabulatorPage() {
             render: () =>
               guard(() => (
                 <div className="form-stack">
-                  <p className="muted">
-                    Preview and download the master report for <strong>{event.name}</strong>.
-                  </p>
                   <div>
                     <Button
                       variant="primary"

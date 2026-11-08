@@ -6,7 +6,6 @@ export default function SuperadminPage() {
     <ConsoleLayout
       consoleId="superadmin"
       title="Admin Recovery"
-      subtitle="Make someone an admin or reset an admin's password. Everything else is done by admins."
       sections={[{ id: 'recovery', label: 'Recovery', render: () => <RecoveryPanel /> }]}
     />
   );

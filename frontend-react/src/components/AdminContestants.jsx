@@ -210,7 +210,7 @@ export default function AdminContestants() {
                     <span className="button-row">
                       <Button
                         size="sm"
-                        variant="primary"
+                        variant="secondary"
                         loading={saving}
                         disabled={!editing.name.trim()}
                         onClick={saveEdit}
