@@ -876,17 +876,17 @@
 
 .podium__place--gold .podium__step {
   height: 96px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 30%, var(--panel-2)), var(--panel-2));
+  background: color-mix(in srgb, var(--gold) 22%, var(--panel-2));
 }
 
 .podium__place--silver .podium__step {
   height: 68px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--silver) 26%, var(--panel-2)), var(--panel-2));
+  background: color-mix(in srgb, var(--silver) 20%, var(--panel-2));
 }
 
 .podium__place--bronze .podium__step {
   height: 48px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--bronze) 28%, var(--panel-2)), var(--panel-2));
+  background: color-mix(in srgb, var(--bronze) 22%, var(--panel-2));
 }
 
 .podium__place.is-empty {
@@ -1144,7 +1144,7 @@
   top: calc(-1 * var(--space-3));
   height: 3px;
   width: 100%;
-  background: var(--gradient-brand);
+  background: var(--accent);
   transform-origin: left;
   animation: display-progress linear forwards;
 }

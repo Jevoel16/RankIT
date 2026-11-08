@@ -1,6 +1,6 @@
 {
   "name": "frontend-react",
-  "version": "3.0.3",
+  "version": "3.0.4",
   "private": true,
   "dependencies": {
     "@react-pdf/renderer": "^4.3.2",

@@ -14,16 +14,13 @@
   --text: #f4f7ff;
   --muted: #9baac0;
   --accent: #2fd0ff;
-  --accent-strong: #6ec8ff;
   --on-accent: #06180f;
   --warn: #f2b94b;
   --ok: #22c98d;
   --danger: #ff5f6d;
+  --on-danger: #1a0508;
   --focus-ring: 0 0 0 3px rgba(47, 208, 255, 0.45);
   --overlay: rgba(4, 8, 14, 0.72);
-  --gradient-brand: linear-gradient(90deg, var(--accent), var(--ok));
-  --gradient-brand-vertical: linear-gradient(180deg, var(--accent) 0%, var(--ok) 100%);
-  --page-glow: #1a2636;
 
   /* Chart series (role donut) */
   --chart-1: #2fd0ff;
@@ -94,14 +91,13 @@
   --text: #0f1c2d;
   --muted: #51637a;
   --accent: #0e7fd0;
-  --accent-strong: #0a6bb0;
   --on-accent: #ffffff;
   --warn: #b26f00;
   --ok: #117a50;
   --danger: #c43544;
+  --on-danger: #ffffff;
   --focus-ring: 0 0 0 3px rgba(14, 127, 208, 0.35);
   --overlay: rgba(15, 28, 45, 0.45);
-  --page-glow: #e3edf8;
   --chart-1: #0e7fd0;
   --chart-2: #117a50;
   --chart-3: #b26f00;

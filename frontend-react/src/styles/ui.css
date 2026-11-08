@@ -346,7 +346,7 @@ h3 {
 }
 
 .ui-btn--primary {
-  background: var(--gradient-brand);
+  background: var(--accent);
   color: var(--on-accent);
 }
 
@@ -372,7 +372,7 @@ h3 {
 
 .ui-btn--danger {
   background: var(--danger);
-  color: #fff;
+  color: var(--on-danger);
 }
 
 .ui-icon-btn {
@@ -472,7 +472,7 @@ h3 {
   padding: 0 6px;
   border-radius: var(--radius-pill);
   background: var(--danger);
-  color: #fff;
+  color: var(--on-danger);
   font-size: var(--text-xs);
   line-height: 20px;
   text-align: center;
