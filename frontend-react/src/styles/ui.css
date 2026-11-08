@@ -694,6 +694,7 @@ h3 {
   width: 100%;
   border-collapse: collapse;
   font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
 }
 
 .ui-table th,

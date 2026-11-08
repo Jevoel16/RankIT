@@ -1356,3 +1356,12 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+/* Numbers that update or sit in columns keep a fixed width. */
+.donut__center strong,
+.donut-legend,
+.sets-sheet__row input,
+.ui-tab__badge,
+.ui-pager {
+  font-variant-numeric: tabular-nums;
+}
