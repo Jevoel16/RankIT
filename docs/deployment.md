@@ -78,6 +78,9 @@ Order of setup (the providers need the URL before you can get the keys):
 4. **Redeploy** (Deployments → latest → Redeploy): new variables only reach new deployments.
 5. If you later add a custom domain, set `APP_URL` to it, update the callback URLs at each provider, and redeploy.
 
+Production runs at `https://rankit.jevoelorbilla.dev` (`www.` redirects there). `vercel.json` also redirects
+`rankit-neon.vercel.app` to it, because a sign-in started on another host loses its state cookie at the callback.
+
 **Google** (Google Cloud Console → APIs & Services):
 1. **OAuth consent screen**: app name `RankIT`, user type External, upload
    [`docs/brand/oauth-google-120.png`](brand/oauth-google-120.png) as the app logo, scopes `openid`, `email`,
