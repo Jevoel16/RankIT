@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   fetchAdminBackup,
   fetchCommunityAccess,
@@ -7,7 +7,7 @@ import {
   updateCommunityEventAccess
 } from '../../api';
 import MasterReportPreviewModal from '../../components/MasterReportPreviewModal';
-import { Button, DataTable, FormField, Skeleton, useToast } from '../../components/ui';
+import { Button, DataTable, ErrorState, FormField, Skeleton, useToast } from '../../components/ui';
 import useMasterReport from '../../hooks/useMasterReport';
 import { downloadBlob, todayStamp } from '../../utils/browser';
 
@@ -102,8 +102,10 @@ export function CommunityAccessPanel() {
   const [settings, setSettings] = useState(null);
   const [events, setEvents] = useState([]);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
 
-  useEffect(() => {
+  const load = useCallback(() => {
+    setError('');
     fetchCommunityAccess()
       .then((data) => {
         setSettings({
@@ -112,8 +114,15 @@ export function CommunityAccessPanel() {
         });
         setEvents(Array.isArray(data?.events) ? data.events : []);
       })
-      .catch((error) => toast.error(error.message));
+      .catch((err) => {
+        setError(err.message);
+        toast.error(err.message);
+      });
   }, [toast]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
 
   const toggleRanking = async (key, value) => {
     setSaving(true);
@@ -141,6 +150,7 @@ export function CommunityAccessPanel() {
     }
   };
 
+  if (error && !settings) return <ErrorState message={error} onRetry={load} />;
   if (!settings) return <Skeleton lines={4} />;
 
   return (

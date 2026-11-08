@@ -1073,6 +1073,10 @@
   font-size: var(--text-display);
 }
 
+.display__empty .ui-skeleton {
+  width: min(720px, 100%);
+}
+
 .podium--xl .podium__crown {
   width: clamp(36px, 4vw, 72px);
   height: clamp(36px, 4vw, 72px);

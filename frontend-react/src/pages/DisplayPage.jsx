@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import QRCode from 'qrcode';
 import { Podium, RankingList, StatusBadge } from '../components/rankings/Rankings';
+import { Skeleton } from '../components/ui';
 import { useCategoryRankings, useEventLeaderboard, useOverallRankings } from '../hooks/usePublicRankings';
 import { isLiveBadge, normalizeCategoryRows, normalizeEventRows, normalizeOverallRows } from '../utils/rankings';
 
@@ -124,9 +125,19 @@ export default function DisplayPage() {
         </span>
       </header>
 
-      {!active ? (
+      {!active && !payload && eventState.loading ? (
+        <section className="display__empty" aria-busy="true">
+          <Skeleton lines={6} height={28} />
+        </section>
+      ) : !active ? (
         <section className="display__empty">
-          <h1>{payload?.noActiveEvent ? 'Stay tuned for the next event' : 'Waiting for scores…'}</h1>
+          <h1>
+            {!payload && eventState.error
+              ? 'Rankings are unavailable right now'
+              : payload?.noActiveEvent
+                ? 'Stay tuned for the next event'
+                : 'Waiting for scores…'}
+          </h1>
         </section>
       ) : (
         <section key={active.id} className="display__stage">

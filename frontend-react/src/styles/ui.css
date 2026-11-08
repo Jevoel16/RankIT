@@ -681,6 +681,10 @@ h3 {
   color: var(--text);
 }
 
+.ui-empty--error .ui-empty__title {
+  color: var(--danger);
+}
+
 .ui-skeleton {
   display: grid;
   gap: var(--space-2);

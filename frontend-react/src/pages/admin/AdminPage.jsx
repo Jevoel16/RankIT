@@ -12,7 +12,7 @@ import UserDirectoryPanel from './UserDirectoryPanel';
 
 export default function AdminPage() {
   const toast = useToast();
-  const { events, reload } = useEvents({ onError: toast.error });
+  const { events, loading, error, reload } = useEvents({ onError: toast.error });
 
   return (
     <ConsoleLayout
@@ -27,7 +27,9 @@ export default function AdminPage() {
             {
               id: 'assign',
               label: 'Assign tabulator',
-              render: () => <AssignTabulatorPanel events={events} onAssigned={reload} />
+              render: () => (
+                <AssignTabulatorPanel events={events} loading={loading} error={error} onAssigned={reload} />
+              )
             },
             { id: 'contestants', label: 'Contestants', render: () => <AdminContestants /> }
           ]

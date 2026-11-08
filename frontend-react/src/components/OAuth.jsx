@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { fetchLinkedAccounts, fetchOAuthProviders, oauthStartUrl, unlinkProvider } from '../api';
-import { Button, Modal } from './ui';
+import { Button, Modal, Skeleton } from './ui';
 
 // Fixed messages for the codes the API puts in ?oauth_error=; unknown codes get a generic text.
 export const OAUTH_ERRORS = {
@@ -40,7 +40,7 @@ export function ProviderIcon({ provider }) {
 
 // Loads which providers the server has configured; an unreachable API simply shows none.
 export function useOAuthProviders() {
-  const [providers, setProviders] = useState([]);
+  const [providers, setProviders] = useState(null);
   useEffect(() => {
     let active = true;
     fetchOAuthProviders()
@@ -56,6 +56,14 @@ export function useOAuthProviders() {
 // The first sign-in with a provider creates the RankIT account.
 export function OAuthButtons() {
   const providers = useOAuthProviders();
+  // Reserve room for the usual two buttons so the form doesn't jump when they arrive.
+  if (providers === null) {
+    return (
+      <div className="oauth" aria-busy="true">
+        <Skeleton lines={2} height={40} />
+      </div>
+    );
+  }
   if (providers.length === 0) return null;
 
   return (
@@ -127,6 +135,7 @@ export function ConnectedAccountsModal({ open, onClose, notice }) {
             {error}
           </p>
         )}
+        {!data && !error && <Skeleton lines={2} height={40} />}
         {data && providers.length === 0 && <p className="muted">No sign-in providers are set up on this server.</p>}
         <ul className="oauth-links">
           {providers.map((provider) => (

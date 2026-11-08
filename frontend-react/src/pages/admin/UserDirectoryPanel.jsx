@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { fetchUsers } from '../../api';
 import PrintReportPreviewModal from '../../components/PrintReportPreviewModal';
 import UsersDirectoryPDF from '../../components/UsersDirectoryPDF';
-import { Button, DataTable, FormField, Skeleton, useToast } from '../../components/ui';
+import { Button, DataTable, ErrorState, FormField, Skeleton, useToast } from '../../components/ui';
 import { todayStamp } from '../../utils/browser';
 import { ROLE_LABELS, accountStatus } from '../../utils/roles';
 
@@ -13,15 +13,21 @@ export default function UserDirectoryPanel() {
   const [role, setRole] = useState('all');
   const [status, setStatus] = useState('all');
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [error, setError] = useState('');
 
-  useEffect(() => {
+  const load = useCallback(() => {
+    setError('');
     fetchUsers()
       .then((data) => setUsers(data || []))
-      .catch((error) => {
-        setUsers([]);
-        toast.error(error.message);
+      .catch((err) => {
+        setError(err.message);
+        toast.error(err.message);
       });
   }, [toast]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
 
   const rows = useMemo(() => {
     const keyword = search.trim().toLowerCase();
@@ -50,7 +56,7 @@ export default function UserDirectoryPanel() {
     [rows, search, role, status]
   );
 
-  if (!users) return <Skeleton lines={6} />;
+  if (!users) return error ? <ErrorState message={error} onRetry={load} /> : <Skeleton lines={6} />;
 
   return (
     <div className="form-stack">

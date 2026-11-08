@@ -5,15 +5,18 @@ import { fetchEvents } from '../api';
 export default function useEvents({ onError } = {}) {
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   const reload = useCallback(async () => {
     setLoading(true);
+    setError('');
     try {
       const data = await fetchEvents();
       setEvents(Array.isArray(data) ? data : []);
       return data;
-    } catch (error) {
-      onError?.(error.message);
+    } catch (err) {
+      setError(err.message);
+      onError?.(err.message);
       return [];
     } finally {
       setLoading(false);
@@ -26,5 +29,5 @@ export default function useEvents({ onError } = {}) {
     reload();
   }, [reload]);
 
-  return { events, loading, reload };
+  return { events, loading, error, reload };
 }

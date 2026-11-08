@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { fetchAnalyticsOverview, fetchUsers } from '../../api';
-import { Skeleton, useToast } from '../../components/ui';
+import { ErrorState, Skeleton, useToast } from '../../components/ui';
 import { ROLE_LABELS, accountStatus } from '../../utils/roles';
 
 const ROLE_ORDER = ['admin', 'tabulator', 'grievance', 'pending'];
@@ -88,19 +88,26 @@ export default function AnalyticsPanel() {
   const toast = useToast();
   const [overview, setOverview] = useState(null);
   const [users, setUsers] = useState([]);
+  const [error, setError] = useState('');
 
-  useEffect(() => {
+  const load = useCallback(() => {
+    setError('');
     Promise.all([fetchAnalyticsOverview(), fetchUsers()])
       .then(([analytics, userList]) => {
-        setOverview(analytics);
+        setOverview(analytics || {});
         setUsers(userList || []);
       })
-      .catch((error) => {
-        setOverview({});
-        toast.error(error.message);
+      .catch((err) => {
+        setError(err.message);
+        toast.error(err.message);
       });
   }, [toast]);
 
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  if (error) return <ErrorState message={error} onRetry={load} />;
   if (!overview) return <Skeleton lines={6} />;
   const totals = overview.totals || {};
 

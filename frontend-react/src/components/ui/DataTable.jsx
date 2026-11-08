@@ -1,6 +1,8 @@
 import usePagination from '../../hooks/usePagination';
 import Pager from './Pager';
 import EmptyState from './EmptyState';
+import ErrorState from './ErrorState';
+import Skeleton from './Skeleton';
 
 const cellClass = (column) =>
   [column.align ? `align-${column.align}` : '', column.hideOnMobile ? 'hide-mobile' : ''].filter(Boolean).join(' ') ||
@@ -16,10 +18,15 @@ export default function DataTable({
   caption,
   emptyTitle = 'Nothing to show yet',
   emptyMessage,
+  loading = false,
+  error = '',
+  onRetry,
   className = ''
 }) {
   const pager = usePagination(rows, pageSize);
 
+  if (error) return <ErrorState message={error} onRetry={onRetry} />;
+  if (loading && rows.length === 0) return <Skeleton lines={5} />;
   if (rows.length === 0) {
     return <EmptyState title={emptyTitle}>{emptyMessage}</EmptyState>;
   }

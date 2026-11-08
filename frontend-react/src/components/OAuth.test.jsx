@@ -27,8 +27,13 @@ test('shows a button for each provider the server enables', async () => {
 test('renders nothing when no provider is configured', async () => {
   respond({ providers: [] });
   const { container } = render(<OAuthButtons />);
-  await vi.waitFor(() => expect(fetch).toHaveBeenCalled());
-  expect(container).toBeEmptyDOMElement();
+  await vi.waitFor(() => expect(container).toBeEmptyDOMElement());
+});
+
+test('reserves space while providers load', () => {
+  vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})));
+  const { container } = render(<OAuthButtons />);
+  expect(container.querySelector('.oauth[aria-busy="true"] .ui-skeleton')).toBeInTheDocument();
 });
 
 test('maps unknown error codes to a generic message', () => {

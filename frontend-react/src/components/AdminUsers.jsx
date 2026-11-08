@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { assignUserRole, deleteUser, fetchUsers, resetUserPassword, setUserDisabled } from '../api';
 import { ASSIGNABLE_ROLES, ROLE_LABELS, accountStatus } from '../utils/roles';
 import { useAuth } from '../hooks/useAuth';
-import { Button, DataTable, FormField, Modal, Skeleton, useToast } from './ui';
+import { Button, DataTable, ErrorState, FormField, Modal, Skeleton, useToast } from './ui';
 
 const PROVIDER_LABELS = { google: 'Google', github: 'GitHub' };
 const signInMethods = (user) => (user.providers || []).map((id) => PROVIDER_LABELS[id] || id).join(', ') || '—';
@@ -11,20 +11,20 @@ const signInMethods = (user) => (user.providers || []).map((id) => PROVIDER_LABE
 function useUserList() {
   const toast = useToast();
   const [users, setUsers] = useState(null);
-  const load = useCallback(
-    () =>
-      fetchUsers()
-        .then((data) => setUsers(data || []))
-        .catch((error) => {
-          setUsers([]);
-          toast.error(error.message);
-        }),
-    [toast]
-  );
+  const [error, setError] = useState('');
+  const load = useCallback(() => {
+    setError('');
+    return fetchUsers()
+      .then((data) => setUsers(data || []))
+      .catch((err) => {
+        setError(err.message);
+        toast.error(err.message);
+      });
+  }, [toast]);
   useEffect(() => {
     load();
   }, [load]);
-  return [users, load];
+  return [users, load, error];
 }
 
 // Runs one action per row at a time and reports the result.
@@ -105,11 +105,11 @@ export function PasswordModal({ user, onClose, onSave, description }) {
 
 // People who signed in with Google/GitHub and are waiting for a role.
 export function NewSignups() {
-  const [users, reload] = useUserList();
+  const [users, reload, error] = useUserList();
   const [busyId, run] = useRowAction(reload);
   const [choice, setChoice] = useState({});
 
-  if (!users) return <Skeleton lines={4} />;
+  if (!users) return error ? <ErrorState message={error} onRetry={reload} /> : <Skeleton lines={4} />;
   const pending = users.filter((user) => user.role === 'pending' && !user.disabled);
 
   return (
@@ -173,12 +173,12 @@ export function NewSignups() {
 // Admin accounts are read-only here; only the superadmin can recover them.
 export function PeoplePanel() {
   const { user: me } = useAuth();
-  const [users, reload] = useUserList();
+  const [users, reload, error] = useUserList();
   const [busyId, run] = useRowAction(reload);
   const [resetting, setResetting] = useState(null);
   const toast = useToast();
 
-  if (!users) return <Skeleton lines={6} />;
+  if (!users) return error ? <ErrorState message={error} onRetry={reload} /> : <Skeleton lines={6} />;
   const people = users.filter((user) => user.role !== 'pending' || user.disabled);
   const locked = (user) => user.role === 'admin' || String(user._id) === String(me?.id);
 

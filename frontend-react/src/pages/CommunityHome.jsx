@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Podium, RankingList, StatusBadge } from '../components/rankings/Rankings';
-import { EmptyState, Skeleton, TabPanel, Tabs } from '../components/ui';
+import { EmptyState, ErrorState, Skeleton, TabPanel, Tabs } from '../components/ui';
 import usePersistentState from '../hooks/usePersistentState';
 import { useCategoryRankings, useEventLeaderboard, useOverallRankings } from '../hooks/usePublicRankings';
 import { isLiveBadge, normalizeCategoryRows, normalizeEventRows, normalizeOverallRows } from '../utils/rankings';
 
 const TABS_ID = 'community-views';
 
-function Leaderboard({ rows, loading, emptyTitle }) {
+export function Leaderboard({ rows, loading, error, emptyTitle }) {
+  if (error && rows.length === 0) return <ErrorState message="Rankings are unavailable right now." />;
   if (loading && rows.length === 0) return <Skeleton lines={6} height={22} />;
   if (rows.length === 0)
     return <EmptyState title={emptyTitle}>Scores appear here as soon as they are recorded.</EmptyState>;
@@ -187,7 +188,7 @@ export default function CommunityHome() {
                 {events.length === 0 && <li className="muted event-picker__none">No events match.</li>}
               </ul>
             </aside>
-            <Leaderboard rows={eventRows} loading={eventState.loading} emptyTitle="No scores yet" />
+            <Leaderboard rows={eventRows} loading={eventState.loading} error={eventState.error} emptyTitle="No scores yet" />
           </div>
         )}
 
@@ -206,12 +207,16 @@ export default function CommunityHome() {
                 </button>
               ))}
             </div>
-            <Leaderboard rows={categoryRows} loading={categoryState.loading} emptyTitle="No category points yet" />
+            <Leaderboard
+              rows={categoryRows}
+              loading={categoryState.loading}
+              error={categoryState.error}
+              emptyTitle="No category points yet" />
           </div>
         )}
 
         {view === 'overall' && (
-          <Leaderboard rows={overallRows} loading={overallState.loading} emptyTitle="No overall points yet" />
+          <Leaderboard rows={overallRows} loading={overallState.loading} error={overallState.error} emptyTitle="No overall points yet" />
         )}
       </TabPanel>
 

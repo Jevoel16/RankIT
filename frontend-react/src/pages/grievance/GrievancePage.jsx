@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { fetchContestants, fetchEventScores, fileContestantGrievance } from '../../api';
 import ConsoleLayout from '../../components/ConsoleLayout';
 import MasterReportPreviewModal from '../../components/MasterReportPreviewModal';
-import { Button, DataTable, EmptyState, FormField, Modal, useToast } from '../../components/ui';
+import { Button, DataTable, EmptyState, ErrorState, FormField, Modal, Skeleton, useToast } from '../../components/ui';
 import { useAuth } from '../../hooks/useAuth';
 import useEvents from '../../hooks/useEvents';
 import useMasterReport from '../../hooks/useMasterReport';
@@ -74,22 +74,26 @@ function DeductionDialog({ contestant, onClose, onFiled }) {
 export default function GrievancePage() {
   const toast = useToast();
   const { user } = useAuth();
-  const { events: allEvents, loading } = useEvents({ onError: toast.error });
+  const { events: allEvents, loading, error: eventsError, reload: reloadEvents } = useEvents({ onError: toast.error });
   const events = useMemo(() => allEvents.filter((event) => event.category === SPECIAL_CATEGORY), [allEvents]);
   const [storedEventId, setEventId] = usePersistentState(`rankit_ui_grievance_event_${user?.id || 'anon'}`, '');
   const eventId = events.some((event) => event._id === storedEventId) ? storedEventId : events[0]?._id || '';
   const [rankings, setRankings] = useState([]);
   const [contestants, setContestants] = useState([]);
   const [target, setTarget] = useState(null);
+  const [scoresState, setScoresState] = useState({ loading: false, error: '' });
   const report = useMasterReport();
 
   const load = useCallback(async () => {
     if (!eventId) return;
+    setScoresState({ loading: true, error: '' });
     try {
       const [scores, people] = await Promise.all([fetchEventScores(eventId), fetchContestants(eventId)]);
       setRankings(scores?.rankings || []);
       setContestants(people || []);
+      setScoresState({ loading: false, error: '' });
     } catch (error) {
+      setScoresState({ loading: false, error: error.message });
       toast.error(error.message);
     }
   }, [eventId, toast]);
@@ -114,9 +118,16 @@ export default function GrievancePage() {
     </FormField>
   );
 
-  const noEvents = !loading && events.length === 0 && (
-    <EmptyState title="No judged events yet">Deductions apply to special events once an admin creates them.</EmptyState>
-  );
+  const noEvents =
+    eventsError && allEvents.length === 0 ? (
+      <ErrorState message={eventsError} onRetry={reloadEvents} />
+    ) : loading && allEvents.length === 0 ? (
+      <Skeleton lines={6} />
+    ) : (
+      events.length === 0 && (
+        <EmptyState title="No judged events yet">Deductions apply to special events once an admin creates them.</EmptyState>
+      )
+    );
 
   return (
     <>
@@ -135,6 +146,9 @@ export default function GrievancePage() {
                   rows={rankings}
                   rowKey={(row) => row.contestantId}
                   pageSize={15}
+                  loading={scoresState.loading}
+                  error={scoresState.error}
+                  onRetry={load}
                   emptyTitle="No scores yet"
                   emptyMessage="Standings appear once the tabulator records scores."
                   columns={[

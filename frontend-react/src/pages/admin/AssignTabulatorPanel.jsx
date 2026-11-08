@@ -4,7 +4,7 @@ import { Button, DataTable, useToast } from '../../components/ui';
 
 const currentTabulatorId = (event) => event.tabulatorId?._id || event.tabulatorId || '';
 
-export default function AssignTabulatorPanel({ events, onAssigned }) {
+export default function AssignTabulatorPanel({ events, loading, error, onAssigned }) {
   const toast = useToast();
   const [tabulators, setTabulators] = useState([]);
   const [draft, setDraft] = useState({});
@@ -45,6 +45,9 @@ export default function AssignTabulatorPanel({ events, onAssigned }) {
     <DataTable
       caption="Tabulator assignments"
       rows={events}
+      loading={loading}
+      error={error}
+      onRetry={onAssigned}
       emptyTitle="No events yet"
       emptyMessage="Create an event first, then assign its tabulator here."
       columns={[

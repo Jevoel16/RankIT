@@ -7,6 +7,7 @@ const EMPTY = { contestants: [], records: [], rankings: [], sports: { standings:
 export default function useEventScores(eventId, { onError } = {}) {
   const [data, setData] = useState(EMPTY);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
   const reload = useCallback(async () => {
     if (!eventId) {
@@ -14,6 +15,7 @@ export default function useEventScores(eventId, { onError } = {}) {
       return;
     }
     setLoading(true);
+    setError('');
     try {
       const [contestants, scores] = await Promise.all([fetchContestants(eventId), fetchEventScores(eventId)]);
       setData({
@@ -26,8 +28,9 @@ export default function useEventScores(eventId, { onError } = {}) {
           topFour: scores?.sports?.topFour || []
         }
       });
-    } catch (error) {
-      onError?.(error.message);
+    } catch (err) {
+      setError(err.message);
+      onError?.(err.message);
     } finally {
       setLoading(false);
     }
@@ -39,5 +42,5 @@ export default function useEventScores(eventId, { onError } = {}) {
     reload();
   }, [reload]);
 
-  return { ...data, loading, reload };
+  return { ...data, loading, error, reload };
 }

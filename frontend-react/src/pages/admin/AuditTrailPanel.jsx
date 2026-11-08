@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { fetchAuditLogs } from '../../api';
 import AuditTrailPDF from '../../components/AuditTrailPDF';
 import PrintReportPreviewModal from '../../components/PrintReportPreviewModal';
-import { Button, DataTable, FormField, Skeleton, useToast } from '../../components/ui';
+import { Button, DataTable, ErrorState, FormField, Skeleton, useToast } from '../../components/ui';
 import { todayStamp } from '../../utils/browser';
 
 const actorName = (log) => log?.actorId?.username || 'System';
@@ -19,17 +19,17 @@ export default function AuditTrailPanel() {
   const [actor, setActor] = useState('');
   const [action, setAction] = useState('');
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [error, setError] = useState('');
 
-  const load = useCallback(
-    () =>
-      fetchAuditLogs()
-        .then((data) => setLogs(data || []))
-        .catch((error) => {
-          setLogs((prev) => prev || []);
-          toast.error(error.message);
-        }),
-    [toast]
-  );
+  const load = useCallback(() => {
+    setError('');
+    return fetchAuditLogs()
+      .then((data) => setLogs(data || []))
+      .catch((err) => {
+        setError(err.message);
+        toast.error(err.message);
+      });
+  }, [toast]);
 
   useEffect(() => {
     load();
@@ -63,7 +63,7 @@ export default function AuditTrailPanel() {
     [rows, from, to, actor, action]
   );
 
-  if (!logs) return <Skeleton lines={6} />;
+  if (!logs) return error ? <ErrorState message={error} onRetry={load} /> : <Skeleton lines={6} />;
 
   return (
     <div className="form-stack">

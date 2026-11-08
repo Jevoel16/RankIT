@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import ConsoleLayout from '../../components/ConsoleLayout';
 import MasterReportPreviewModal from '../../components/MasterReportPreviewModal';
-import { Button, DataTable, EmptyState, FormField, Skeleton, useToast } from '../../components/ui';
+import { Button, DataTable, EmptyState, ErrorState, FormField, Skeleton, useToast } from '../../components/ui';
 import { useAuth } from '../../hooks/useAuth';
 import useEventScores from '../../hooks/useEventScores';
 import useEvents from '../../hooks/useEvents';
@@ -52,7 +52,9 @@ export default function TabulatorPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { eventId: routeEventId } = useParams();
-  const { events, loading: eventsLoading } = useEvents({ onError: toast.error });
+  const { events, loading: eventsLoading, error: eventsError, reload: reloadEvents } = useEvents({
+    onError: toast.error
+  });
   const [storedEventId, setStoredEventId] = usePersistentState(`rankit_ui_tabulator_event_${user?.id || 'anon'}`, '');
 
   const preferred = routeEventId || storedEventId;
@@ -85,7 +87,8 @@ export default function TabulatorPage() {
     </FormField>
   );
 
-  const guard = (content) => {
+  const guard = (content, { needsScores = true } = {}) => {
+    if (eventsError && events.length === 0) return <ErrorState message={eventsError} onRetry={reloadEvents} />;
     if (eventsLoading) return <Skeleton lines={6} />;
     if (!event) {
       return (
@@ -94,6 +97,9 @@ export default function TabulatorPage() {
         </EmptyState>
       );
     }
+    if (needsScores && scores.error) return <ErrorState message={scores.error} onRetry={scores.reload} />;
+    // Only the first load blanks the view; later reloads keep the form mounted.
+    if (needsScores && scores.loading && scores.contestants.length === 0) return <Skeleton lines={6} />;
     return content();
   };
 
@@ -150,7 +156,7 @@ export default function TabulatorPage() {
                     </Button>
                   </div>
                 </div>
-              ))
+              ), { needsScores: false })
           }
         ]}
       />

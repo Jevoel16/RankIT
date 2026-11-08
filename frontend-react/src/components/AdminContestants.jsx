@@ -3,7 +3,7 @@ import { bulkCreateContestants, createContestant, fetchContestants, updateContes
 import useEvents from '../hooks/useEvents';
 import usePersistentState from '../hooks/usePersistentState';
 import { useAuth } from '../hooks/useAuth';
-import { Button, DataTable, EmptyState, FormField, useToast } from './ui';
+import { Button, DataTable, EmptyState, ErrorState, FormField, Skeleton, useToast } from './ui';
 
 const nextNumber = (contestants) =>
   contestants.reduce((max, item) => Math.max(max, Number(item.contestantNumber || 0)), 0) + 1;
@@ -11,7 +11,7 @@ const nextNumber = (contestants) =>
 export default function AdminContestants() {
   const toast = useToast();
   const { user } = useAuth();
-  const { events } = useEvents({ onError: toast.error });
+  const { events, loading: eventsLoading, error: eventsError, reload: reloadEvents } = useEvents({ onError: toast.error });
   const [eventId, setEventId] = usePersistentState(`rankit_ui_contestants_event_${user?.id || 'anon'}`, '');
   const [contestants, setContestants] = useState([]);
   const [mode, setMode] = useState('single');
@@ -20,6 +20,7 @@ export default function AdminContestants() {
   const [bulkNames, setBulkNames] = useState('');
   const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [listState, setListState] = useState({ loading: false, error: '' });
 
   const validEventId = events.some((event) => event._id === eventId) ? eventId : '';
 
@@ -29,9 +30,12 @@ export default function AdminContestants() {
         setContestants([]);
         return;
       }
+      setListState({ loading: true, error: '' });
       try {
         setContestants((await fetchContestants(id)) || []);
+        setListState({ loading: false, error: '' });
       } catch (error) {
+        setListState({ loading: false, error: error.message });
         toast.error(error.message);
       }
     },
@@ -105,6 +109,9 @@ export default function AdminContestants() {
 
   const isEditing = (row) => editing?.id === row._id;
 
+  if (eventsError && events.length === 0) return <ErrorState message={eventsError} onRetry={reloadEvents} />;
+  if (eventsLoading && events.length === 0) return <Skeleton lines={4} />;
+
   return (
     <div className="form-stack">
       <FormField label="Event">
@@ -167,6 +174,9 @@ export default function AdminContestants() {
             caption="Contestants"
             rows={[...contestants].sort((a, b) => Number(a.contestantNumber || 0) - Number(b.contestantNumber || 0))}
             pageSize={15}
+            loading={listState.loading}
+            error={listState.error}
+            onRetry={() => load(validEventId)}
             emptyTitle="No contestants yet"
             emptyMessage="Add the first one above."
             columns={[

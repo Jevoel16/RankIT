@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { fetchRecoveryAccounts, promoteToAdmin, resetAdminPassword } from '../../api';
 import { PasswordModal } from '../../components/AdminUsers';
-import { Button, DataTable, FormField, Skeleton, useToast } from '../../components/ui';
+import { Button, DataTable, ErrorState, FormField, Skeleton, useToast } from '../../components/ui';
 import { ROLE_LABELS, accountStatus } from '../../utils/roles';
 
 // Superadmin's only job: get an admin back in. Promote someone to admin, or reset an admin's password.
@@ -11,17 +11,17 @@ export default function RecoveryPanel() {
   const [search, setSearch] = useState('');
   const [busyId, setBusyId] = useState('');
   const [resetting, setResetting] = useState(null);
+  const [error, setError] = useState('');
 
-  const load = useCallback(
-    () =>
-      fetchRecoveryAccounts()
-        .then((data) => setUsers(data || []))
-        .catch((error) => {
-          setUsers([]);
-          toast.error(error.message);
-        }),
-    [toast]
-  );
+  const load = useCallback(() => {
+    setError('');
+    return fetchRecoveryAccounts()
+      .then((data) => setUsers(data || []))
+      .catch((err) => {
+        setError(err.message);
+        toast.error(err.message);
+      });
+  }, [toast]);
 
   useEffect(() => {
     load();
@@ -49,7 +49,7 @@ export default function RecoveryPanel() {
     }
   };
 
-  if (!users) return <Skeleton lines={6} />;
+  if (!users) return error ? <ErrorState message={error} onRetry={load} /> : <Skeleton lines={6} />;
 
   return (
     <div className="form-stack">
