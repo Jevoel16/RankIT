@@ -216,6 +216,8 @@ describe('admin user management', () => {
     const target = await createUser('nope', 'pending');
     const off = await admin.patch(`/api/users/${target._id}/status`).send({ disabled: true });
     expect(off.body.disabled).toBe(true);
+    const blocked = await admin.patch(`/api/users/${target._id}/role`).send({ role: 'tabulator' });
+    expect(blocked.status).toBe(409);
     const on = await admin.patch(`/api/users/${target._id}/status`).send({ disabled: false });
     expect(on.body.disabled).toBe(false);
   });

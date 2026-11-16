@@ -148,7 +148,8 @@
   color: var(--ok);
 }
 
-.status-badge--pending {
+.status-badge--pending,
+.status-badge--setup {
   color: var(--warn);
 }
 

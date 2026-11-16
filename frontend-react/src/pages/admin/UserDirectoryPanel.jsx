@@ -79,6 +79,7 @@ export default function UserDirectoryPanel() {
             <option value="all">Any status</option>
             <option value="active">Active</option>
             <option value="pending">Waiting for a role</option>
+            <option value="setup">No password yet</option>
             <option value="disabled">Disabled</option>
           </select>
         </FormField>

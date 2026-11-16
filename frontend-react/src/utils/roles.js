@@ -32,9 +32,10 @@ export const ROLE_LABELS = {
   superadmin: 'Superadmin'
 };
 
-// active | pending (waiting for a role) | disabled
+// Mirrors isActive() on the server: disabled | pending (waiting for a role) | setup (no password yet) | active
 export const accountStatus = (user) => {
   if (user?.disabled) return 'disabled';
   if (user?.role === 'pending') return 'pending';
+  if (!user?.hasPassword) return 'setup';
   return 'active';
 };

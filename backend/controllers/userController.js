@@ -50,6 +50,7 @@ const getUsers = async (req, res) => {
 const assignRole = async (req, res) => {
   const target = await findManageable(req);
   const { role } = req.body;
+  if (target.disabled) throw new HttpError(409, 'Enable this account before assigning a role.');
 
   const updated = await User.findByIdAndUpdate(
     target._id,
