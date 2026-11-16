@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main, master, V2.0-RankIT]
+    branches: [main, master]
   pull_request:
-    branches: [main, master, V2.0-RankIT]
+    branches: [main, master]
 
 permissions:
   contents: read
@@ -29,6 +29,7 @@ jobs:
           cache-dependency-path: frontend-react/package-lock.json
       - run: npm ci
       - run: npm run lint
+      - run: npx prettier --check . --ignore-path ../.prettierignore
       - run: npm test
       - run: npm run build
       - run: npm audit --audit-level=high
@@ -48,5 +49,17 @@ jobs:
           cache-dependency-path: backend/package-lock.json
       - run: npm ci
       - run: npm run lint
+      - run: npx prettier --check . --ignore-path ../.prettierignore
       - run: npm test --if-present
       - run: npm audit --audit-level=high
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
