@@ -123,10 +123,7 @@ const getOverview = async (_req, res) => {
     .map((row) => ({
       collegeName: row.collegeName,
       submissions: row.submissions,
-      averageScore:
-        row.submissions > 0
-          ? Number((row.weightedTotal / row.submissions).toFixed(2))
-          : 0
+      averageScore: row.submissions > 0 ? Number((row.weightedTotal / row.submissions).toFixed(2)) : 0
     }))
     .sort((a, b) => {
       if (b.submissions !== a.submissions) {

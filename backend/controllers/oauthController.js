@@ -301,9 +301,7 @@ const unlink = async (req, res) => {
   const hasOtherMethod =
     Boolean(user.password) || PROVIDER_NAMES.some((other) => other !== name && user.oauth?.[other]?.providerId);
   if (!hasOtherMethod) {
-    return res
-      .status(409)
-      .json({ message: 'This is your only sign-in method. Set a password before unlinking it.' });
+    return res.status(409).json({ message: 'This is your only sign-in method. Set a password before unlinking it.' });
   }
 
   await User.updateOne({ _id: user._id }, { $unset: { [`oauth.${name}`]: '' } });

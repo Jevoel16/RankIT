@@ -25,7 +25,9 @@ async function main() {
   // Raw collection: the legacy fields are no longer in the Mongoose schema.
   const users = mongoose.connection.collection('users');
 
-  const all = await users.find({}, { projection: { username: 1, role: 1, isApproved: 1, approvalStatus: 1 } }).toArray();
+  const all = await users
+    .find({}, { projection: { username: 1, role: 1, isApproved: 1, approvalStatus: 1 } })
+    .toArray();
   const taken = new Set(all.filter((u) => !LEGACY_SUFFIX.test(u.username)).map((u) => u.username));
   const summary = { renamed: 0, pending: 0, disabled: 0, unchanged: 0 };
 
@@ -64,7 +66,9 @@ async function main() {
       continue;
     }
 
-    console.log(`${user.username} -> ${set.username || user.username}${set.role ? ' (pending)' : ''}${set.disabled ? ' (disabled)' : ''}`);
+    console.log(
+      `${user.username} -> ${set.username || user.username}${set.role ? ' (pending)' : ''}${set.disabled ? ' (disabled)' : ''}`
+    );
     if (!DRY_RUN) {
       const update = { $set: set, $inc: { tokenVersion: 1 } };
       if (Object.keys(unset).length) update.$unset = unset;

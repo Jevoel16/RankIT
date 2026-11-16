@@ -1,9 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const {
-  getAudits,
-  getAuditById
-} = require('../controllers/auditController');
+const { getAudits, getAuditById } = require('../controllers/auditController');
 const { authenticate, authorize } = require('../middleware/authMiddleware');
 
 router.get('/', authenticate, authorize('admin'), getAudits);

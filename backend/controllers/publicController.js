@@ -26,7 +26,9 @@ const getPublicLeaderboard = async (req, res) => {
 
   const eventFilter = {
     communityVisible: { $ne: false },
-    ...(requestedCategory ? { category: new RegExp(`^${requestedCategory.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') } : {})
+    ...(requestedCategory
+      ? { category: new RegExp(`^${requestedCategory.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') }
+      : {})
   };
 
   const [matchingEvents, categories, communityAccess] = await Promise.all([
@@ -95,10 +97,7 @@ const getPublicLeaderboard = async (req, res) => {
             {
               $match: {
                 $expr: {
-                  $and: [
-                    { $eq: ['$contestantId', '$$contestantId'] },
-                    { $eq: ['$eventId', event._id] }
-                  ]
+                  $and: [{ $eq: ['$contestantId', '$$contestantId'] }, { $eq: ['$eventId', event._id] }]
                 }
               }
             },
@@ -188,7 +187,7 @@ const getPublicLeaderboard = async (req, res) => {
       }
     ]);
 
-      const latestTally = await ScoreSheet.findOne({ eventId: event._id })
+    const latestTally = await ScoreSheet.findOne({ eventId: event._id })
       .sort({ submittedAt: -1 })
       .select('contestantId submittedAt')
       .lean();
@@ -219,11 +218,10 @@ const getPublicLeaderboard = async (req, res) => {
     liveRank: row.rank,
     averageScore: row.finalScore ?? row.averageScore
   }));
-  const displayLeaderboard =
-    event.eventStatus === 'finalized' && finalResults.length > 0 ? finalResults : leaderboard;
+  const displayLeaderboard = event.eventStatus === 'finalized' && finalResults.length > 0 ? finalResults : leaderboard;
   const isLive = isEventLiveForCommunity(event);
   const winners = isLive ? [] : displayLeaderboard.slice(0, 3);
-  
+
   const events = (matchingEvents || []).map((item) => {
     const isLiveStatus = isEventLiveForCommunity(item);
     return {

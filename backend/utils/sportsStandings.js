@@ -4,7 +4,9 @@ const SportsMatch = require('../models/SportsMatch');
 const SPORTS_STAGES = ['pregame', 'top4', 'top3', 'top1'];
 
 const normalizeSportsStage = (value) => {
-  const normalized = String(value || '').trim().toLowerCase();
+  const normalized = String(value || '')
+    .trim()
+    .toLowerCase();
   return SPORTS_STAGES.includes(normalized) ? normalized : 'pregame';
 };
 
@@ -29,10 +31,7 @@ const shuffle = (items) => {
 
 const buildSportsStandings = async (eventId) => {
   const [contestants, matches] = await Promise.all([
-    Contestant.find({ eventId })
-      .select('_id name contestantNumber')
-      .sort({ contestantNumber: 1, name: 1 })
-      .lean(),
+    Contestant.find({ eventId }).select('_id name contestantNumber').sort({ contestantNumber: 1, name: 1 }).lean(),
     SportsMatch.find({ eventId }).sort({ stage: 1, matchNumber: 1, createdAt: 1 }).lean()
   ]);
 
@@ -236,7 +235,8 @@ const getTopFourFromPregame = (standings) => {
     .sort((a, b) => {
       if (b.pregameWins !== a.pregameWins) return b.pregameWins - a.pregameWins;
       if (b.scoreDiff !== a.scoreDiff) return b.scoreDiff - a.scoreDiff;
-      if ((a.contestantNumber || 0) !== (b.contestantNumber || 0)) return (a.contestantNumber || 0) - (b.contestantNumber || 0);
+      if ((a.contestantNumber || 0) !== (b.contestantNumber || 0))
+        return (a.contestantNumber || 0) - (b.contestantNumber || 0);
       return String(a.contestantName).localeCompare(String(b.contestantName));
     })
     .slice(0, 4);

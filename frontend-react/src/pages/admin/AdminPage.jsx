@@ -27,9 +27,7 @@ export default function AdminPage() {
             {
               id: 'assign',
               label: 'Assign tabulator',
-              render: () => (
-                <AssignTabulatorPanel events={events} loading={loading} error={error} onAssigned={reload} />
-              )
+              render: () => <AssignTabulatorPanel events={events} loading={loading} error={error} onAssigned={reload} />
             },
             { id: 'contestants', label: 'Contestants', render: () => <AdminContestants /> }
           ]

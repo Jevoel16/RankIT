@@ -14,8 +14,6 @@ beforeAll(async () => {
 afterAll(stopApp);
 
 it('handles concurrent first loads of the public leaderboard', async () => {
-  const responses = await Promise.all(
-    Array.from({ length: 6 }, () => request(app).get('/api/public/leaderboard'))
-  );
+  const responses = await Promise.all(Array.from({ length: 6 }, () => request(app).get('/api/public/leaderboard')));
   expect(responses.map((res) => res.status)).toEqual(Array(6).fill(200));
 });

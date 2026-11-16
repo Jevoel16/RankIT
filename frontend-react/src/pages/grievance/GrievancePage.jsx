@@ -125,7 +125,9 @@ export default function GrievancePage() {
       <Skeleton lines={6} />
     ) : (
       events.length === 0 && (
-        <EmptyState title="No judged events yet">Deductions apply to special events once an admin creates them.</EmptyState>
+        <EmptyState title="No judged events yet">
+          Deductions apply to special events once an admin creates them.
+        </EmptyState>
       )
     );
 

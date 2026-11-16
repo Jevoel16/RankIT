@@ -11,7 +11,12 @@ const nextNumber = (contestants) =>
 export default function AdminContestants() {
   const toast = useToast();
   const { user } = useAuth();
-  const { events, loading: eventsLoading, error: eventsError, reload: reloadEvents } = useEvents({ onError: toast.error });
+  const {
+    events,
+    loading: eventsLoading,
+    error: eventsError,
+    reload: reloadEvents
+  } = useEvents({ onError: toast.error });
   const [eventId, setEventId] = usePersistentState(`rankit_ui_contestants_event_${user?.id || 'anon'}`, '');
   const [contestants, setContestants] = useState([]);
   const [mode, setMode] = useState('single');

@@ -12,7 +12,19 @@ const schemas = require('../validation/schemas');
 
 router.get('/users', authenticate, authorize('admin', 'tabulator'), getApprovedUsersByRole);
 router.get('/tabulator/dashboard', authenticate, authorize('tabulator'), getTabulatorEventAssignmentSummary);
-router.put('/events/:eventId/tabulator', authenticate, authorize('admin'), validateBody(schemas.assignTabulator), assignTabulatorToEvent);
-router.put('/events/:eventId/talliers', authenticate, authorize('tabulator'), validateBody(schemas.assignTalliers), assignTalliersToEvent);
+router.put(
+  '/events/:eventId/tabulator',
+  authenticate,
+  authorize('admin'),
+  validateBody(schemas.assignTabulator),
+  assignTabulatorToEvent
+);
+router.put(
+  '/events/:eventId/talliers',
+  authenticate,
+  authorize('tabulator'),
+  validateBody(schemas.assignTalliers),
+  assignTalliersToEvent
+);
 
 module.exports = router;

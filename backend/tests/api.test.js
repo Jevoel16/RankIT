@@ -76,7 +76,10 @@ describe('auth', () => {
 
   it('blocks disabled accounts', async () => {
     const off = await createUser('off', 'tabulator', { disabled: true });
-    const res = await request(app).post('/api/users/login').set(APP_HEADER).send({ username: off.username, password: PASSWORD });
+    const res = await request(app)
+      .post('/api/users/login')
+      .set(APP_HEADER)
+      .send({ username: off.username, password: PASSWORD });
     expect(res.status).toBe(403);
   });
 
@@ -88,7 +91,9 @@ describe('auth', () => {
     expect(register.status).toBe(404);
 
     const admin = await loginAs(app, users.admin);
-    const create = await admin.post('/api/users').send({ username: 'x', password: 'long-enough-pw', role: 'tabulator' });
+    const create = await admin
+      .post('/api/users')
+      .send({ username: 'x', password: 'long-enough-pw', role: 'tabulator' });
     expect(create.status).toBe(404);
   });
 });
@@ -276,7 +281,7 @@ describe('events, scores and deductions', () => {
   it('creates an event and strips unknown fields', async () => {
     const res = await admin
       .post('/api/events')
-      
+
       .send({
         name: 'Ms. Intrams',
         category: 'Special Events Category',
@@ -302,7 +307,7 @@ describe('events, scores and deductions', () => {
   it('adds a contestant', async () => {
     const res = await admin
       .post('/api/contestants')
-      
+
       .send({ name: 'Contestant One', eventId, contestantNumber: 1 });
     expect(res.status).toBe(201);
     contestantId = (res.body.contestant || res.body)._id;
@@ -312,7 +317,7 @@ describe('events, scores and deductions', () => {
     const tab = await loginAs(app, users.tabulator);
     const res = await tab
       .post('/api/scores/record')
-      
+
       .send({
         eventId,
         contestantId,
@@ -326,13 +331,13 @@ describe('events, scores and deductions', () => {
     const griev = await loginAs(app, users.grievance);
     const missing = await griev
       .patch(`/api/contestants/${contestantId}/deduct`)
-      
+
       .send({ deductionPoints: 2 });
     expect(missing.status).toBe(400);
 
     const ok = await griev
       .patch(`/api/contestants/${contestantId}/deduct`)
-      
+
       .send({ deductionPoints: 2, reason: 'Late entrance' });
     expect(ok.status).toBe(200);
   });
@@ -351,7 +356,9 @@ describe('events, scores and deductions', () => {
       { _id: eventId },
       {
         eventStatus: 'finalized',
-        finalResults: [{ contestantId, contestantNumber: 1, contestantName: 'Official Winner', rank: 1, finalScore: 42 }]
+        finalResults: [
+          { contestantId, contestantNumber: 1, contestantName: 'Official Winner', rank: 1, finalScore: 42 }
+        ]
       }
     );
     const res = await request(app).get(`/api/public/leaderboard?eventId=${eventId}`);

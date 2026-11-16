@@ -176,7 +176,9 @@ const updateEventCommunityAccess = async (req, res) => {
   }
 
   if (Object.prototype.hasOwnProperty.call(req.body, 'eventStatus')) {
-    const nextStatus = String(req.body.eventStatus || '').trim().toLowerCase();
+    const nextStatus = String(req.body.eventStatus || '')
+      .trim()
+      .toLowerCase();
     if (!['live', 'finalized', 'scheduled'].includes(nextStatus)) {
       return res.status(400).json({ message: 'eventStatus must be live, finalized, or scheduled.' });
     }

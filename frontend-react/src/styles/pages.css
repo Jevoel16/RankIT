@@ -732,7 +732,9 @@
 }
 
 .event-card.is-active:focus-visible {
-  box-shadow: var(--focus-ring), inset 3px 0 0 var(--accent);
+  box-shadow:
+    var(--focus-ring),
+    inset 3px 0 0 var(--accent);
 }
 
 .event-card__name {

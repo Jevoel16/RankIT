@@ -35,7 +35,9 @@ const mapSubmittedScores = (criteria, submittedScores) => {
   const normalized = [];
 
   for (const criterion of criteria) {
-    const submitted = (submittedScores || []).find((item) => String(item.criteriaName || '').trim() === String(criterion.label || '').trim());
+    const submitted = (submittedScores || []).find(
+      (item) => String(item.criteriaName || '').trim() === String(criterion.label || '').trim()
+    );
 
     if (!submitted) {
       throw new Error(`Missing score for ${criterion.label}.`);
@@ -52,7 +54,9 @@ const mapSubmittedScores = (criteria, submittedScores) => {
 
 const validateSportsSubmittedScores = (criteria, submittedScores) => {
   for (const criterion of criteria) {
-    const submitted = (submittedScores || []).find((item) => String(item.criteriaName || '').trim() === String(criterion.label || '').trim());
+    const submitted = (submittedScores || []).find(
+      (item) => String(item.criteriaName || '').trim() === String(criterion.label || '').trim()
+    );
 
     if (!submitted) {
       throw new Error(`Missing score for ${criterion.label}.`);
@@ -205,9 +209,8 @@ const ensureTop3AndTop1Matches = async (eventId) => {
   top4Matches.forEach((match) => {
     if (!match.winnerContestantId) return;
     const winner = String(match.winnerContestantId);
-    const loser = String(match.teamAContestantId) === winner
-      ? String(match.teamBContestantId)
-      : String(match.teamAContestantId);
+    const loser =
+      String(match.teamAContestantId) === winner ? String(match.teamBContestantId) : String(match.teamAContestantId);
     winners.push(winner);
     losers.push(loser);
   });
@@ -277,10 +280,7 @@ const buildRankings = async (eventId) => {
           {
             $match: {
               $expr: {
-                $and: [
-                  { $eq: ['$contestantId', '$$contestantId'] },
-                  { $eq: ['$eventId', eventId] }
-                ]
+                $and: [{ $eq: ['$contestantId', '$$contestantId'] }, { $eq: ['$eventId', eventId] }]
               }
             }
           },
@@ -375,15 +375,8 @@ const buildRankings = async (eventId) => {
 
 const recordOfflineScore = async (req, res) => {
   try {
-    const {
-      eventId,
-      contestantId,
-      physicalJudgeName,
-      scores,
-      contestantScores,
-      sportsStage,
-      sportsMatchNumber
-    } = req.body;
+    const { eventId, contestantId, physicalJudgeName, scores, contestantScores, sportsStage, sportsMatchNumber } =
+      req.body;
 
     const [event, contestant] = await Promise.all([
       Event.findById(eventId),
@@ -402,7 +395,9 @@ const recordOfflineScore = async (req, res) => {
 
     if (Array.isArray(contestantScores) && contestantScores.length > 0) {
       if (event.category !== 'Sports Events Category') {
-        return res.status(400).json({ message: 'Batch contestant score recording is only available for sports events.' });
+        return res
+          .status(400)
+          .json({ message: 'Batch contestant score recording is only available for sports events.' });
       }
 
       const contestantIds = contestantScores.map((item) => item?.contestantId).filter(Boolean);
@@ -648,7 +643,11 @@ const generateSportsTop4Pairings = async (req, res) => {
     entityType: 'event',
     entityId: eventId,
     metadata: {
-      seededTopFour: topFour.map((item) => ({ contestantId: item.contestantId, name: item.contestantName, pregameWins: item.pregameWins }))
+      seededTopFour: topFour.map((item) => ({
+        contestantId: item.contestantId,
+        name: item.contestantName,
+        pregameWins: item.pregameWins
+      }))
     }
   });
 
@@ -719,8 +718,13 @@ const getMasterEventResults = async (req, res) => {
   }
 
   const [contestants, records, gatekeeper] = await Promise.all([
-    Contestant.find({ eventId: event._id }).select('name contestantNumber grievances').sort({ contestantNumber: 1, name: 1 }).lean(),
-    ScoreSheet.find({ eventId: event._id }).select('contestantId scores physicalJudgeName filedOfflineBy submittedAt totalScore').lean(),
+    Contestant.find({ eventId: event._id })
+      .select('name contestantNumber grievances')
+      .sort({ contestantNumber: 1, name: 1 })
+      .lean(),
+    ScoreSheet.find({ eventId: event._id })
+      .select('contestantId scores physicalJudgeName filedOfflineBy submittedAt totalScore')
+      .lean(),
     computeGatekeeperState(event._id)
   ]);
 
@@ -744,46 +748,47 @@ const getMasterEventResults = async (req, res) => {
     });
   });
 
-  const rows = contestants.map((contestant) => {
-    const contestantKey = contestant._id.toString();
-    const perCriterion = scoreBuckets.get(contestantKey) || {};
-    const criterionScores = {};
-    let totalScore = 0;
-    const grievanceEntries = (contestant.grievances || []).map((entry) => ({
-      reason: String(entry?.reason || '').trim(),
-      deductionPoints: Number(entry?.deductionPoints || 0),
-      filedBy: String(entry?.filedBy || '').trim(),
-      timestamp: entry?.timestamp || null
-    }));
-    const deductionPoints = (contestant.grievances || []).reduce(
-      (sum, item) => sum + Number(item?.deductionPoints || 0),
-      0
-    );
+  const rows = contestants
+    .map((contestant) => {
+      const contestantKey = contestant._id.toString();
+      const perCriterion = scoreBuckets.get(contestantKey) || {};
+      const criterionScores = {};
+      let totalScore = 0;
+      const grievanceEntries = (contestant.grievances || []).map((entry) => ({
+        reason: String(entry?.reason || '').trim(),
+        deductionPoints: Number(entry?.deductionPoints || 0),
+        filedBy: String(entry?.filedBy || '').trim(),
+        timestamp: entry?.timestamp || null
+      }));
+      const deductionPoints = (contestant.grievances || []).reduce(
+        (sum, item) => sum + Number(item?.deductionPoints || 0),
+        0
+      );
 
-    criteriaLabels.forEach((label) => {
-      const values = perCriterion[label] || [];
-      if (values.length === 0) {
-        criterionScores[label] = null;
-        return;
-      }
+      criteriaLabels.forEach((label) => {
+        const values = perCriterion[label] || [];
+        if (values.length === 0) {
+          criterionScores[label] = null;
+          return;
+        }
 
-      const summedScore = values.reduce((sum, value) => sum + value, 0);
-      const roundedSummedScore = Number(summedScore.toFixed(2));
-      criterionScores[label] = roundedSummedScore;
-      totalScore += roundedSummedScore;
-    });
+        const summedScore = values.reduce((sum, value) => sum + value, 0);
+        const roundedSummedScore = Number(summedScore.toFixed(2));
+        criterionScores[label] = roundedSummedScore;
+        totalScore += roundedSummedScore;
+      });
 
-    return {
-      contestantId: contestant._id,
-      contestantNumber: contestant.contestantNumber || null,
-      contestantName: contestant.name,
-      criterionScores,
-      deductionPoints: Number(deductionPoints.toFixed(2)),
-      deductionNotes: grievanceEntries,
-      totalScore: Number((totalScore - deductionPoints).toFixed(2)),
-      rawTotalScore: Number(totalScore.toFixed(2))
-    };
-  })
+      return {
+        contestantId: contestant._id,
+        contestantNumber: contestant.contestantNumber || null,
+        contestantName: contestant.name,
+        criterionScores,
+        deductionPoints: Number(deductionPoints.toFixed(2)),
+        deductionNotes: grievanceEntries,
+        totalScore: Number((totalScore - deductionPoints).toFixed(2)),
+        rawTotalScore: Number(totalScore.toFixed(2))
+      };
+    })
     .sort((a, b) => {
       if (Number(b.totalScore || 0) !== Number(a.totalScore || 0)) {
         return Number(b.totalScore || 0) - Number(a.totalScore || 0);

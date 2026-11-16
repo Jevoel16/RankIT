@@ -32,23 +32,23 @@ app.set('trust proxy', 1);
 
 app.disable('x-powered-by');
 app.use(
-    helmet({
-        // Only matters when Express also serves the built SPA (non-Vercel production).
-        contentSecurityPolicy: {
-            directives: {
-                defaultSrc: ["'self'"],
-                scriptSrc: ["'self'"],
-                styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
-                fontSrc: ["'self'", 'data:', 'https://fonts.gstatic.com'],
-                imgSrc: ["'self'", 'data:', 'blob:'],
-                connectSrc: ["'self'"],
-                workerSrc: ["'self'", 'blob:'],
-                frameSrc: ["'self'", 'blob:'],
-                objectSrc: ["'none'"],
-                frameAncestors: ["'none'"]
-            }
-        }
-    })
+  helmet({
+    // Only matters when Express also serves the built SPA (non-Vercel production).
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'"],
+        styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+        fontSrc: ["'self'", 'data:', 'https://fonts.gstatic.com'],
+        imgSrc: ["'self'", 'data:', 'blob:'],
+        connectSrc: ["'self'"],
+        workerSrc: ["'self'", 'blob:'],
+        frameSrc: ["'self'", 'blob:'],
+        objectSrc: ["'none'"],
+        frameAncestors: ["'none'"]
+      }
+    }
+  })
 );
 app.use(cors(corsOptions));
 app.use(express.json({ limit: '100kb' }));
@@ -59,19 +59,19 @@ app.use('/api', apiLimiter);
 app.use('/api/users/login', loginLimiter);
 
 if (process.env.NODE_ENV === 'production') {
-    app.use((req, res, next) => {
-        const isHttps = req.secure || String(req.headers['x-forwarded-proto'] || '').toLowerCase() === 'https';
-        if (!isHttps) {
-            return res.redirect(301, `https://${req.headers.host}${req.originalUrl}`);
-        }
+  app.use((req, res, next) => {
+    const isHttps = req.secure || String(req.headers['x-forwarded-proto'] || '').toLowerCase() === 'https';
+    if (!isHttps) {
+      return res.redirect(301, `https://${req.headers.host}${req.originalUrl}`);
+    }
 
-        res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
-        return next();
-    });
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    return next();
+  });
 }
 
 app.get('/api', (req, res) => {
-    res.json({ message: 'RankIT API is running' });
+  res.json({ message: 'RankIT API is running' });
 });
 
 // Reads only environment config, so the login page can show its buttons even while the database is down.
@@ -79,8 +79,8 @@ app.get('/api/auth/providers', listProviders);
 
 // Every other API route needs the database; connect lazily so cold starts reuse the cached pool.
 app.use('/api', async (req, res, next) => {
-    await connectDB();
-    next();
+  await connectDB();
+  next();
 });
 
 app.use('/api/users', userRoutes);
@@ -97,38 +97,38 @@ app.use('/api/recovery', recoveryRoutes);
 app.use('/api/auth', oauthRoutes);
 
 app.get('/', (req, res) => {
-    res.status(200).json({
-        message: 'RankIT backend is running',
-        api: '/api'
-    });
+  res.status(200).json({
+    message: 'RankIT backend is running',
+    api: '/api'
+  });
 });
 
 app.use('/api', notFoundHandler);
 
 if (process.env.NODE_ENV === 'production' && process.env.VERCEL !== '1') {
-    const frontendBuildPath = path.join(__dirname, '..', 'frontend-react', 'build');
-    app.use(express.static(frontendBuildPath));
+  const frontendBuildPath = path.join(__dirname, '..', 'frontend-react', 'build');
+  app.use(express.static(frontendBuildPath));
 
-    app.get(/^\/(?!api).*/, (req, res) => {
-        res.sendFile(path.join(frontendBuildPath, 'index.html'));
-    });
+  app.get(/^\/(?!api).*/, (req, res) => {
+    res.sendFile(path.join(frontendBuildPath, 'index.html'));
+  });
 }
 
 app.use(errorHandler);
 
 if (require.main === module) {
-    const PORT = process.env.PORT || 5000;
-    const HOST = process.env.HOST || '0.0.0.0';
+  const PORT = process.env.PORT || 5000;
+  const HOST = process.env.HOST || '0.0.0.0';
 
-    connectDB().catch((error) => console.error(`MongoDB connection failed: ${error.message}`));
+  connectDB().catch((error) => console.error(`MongoDB connection failed: ${error.message}`));
 
-    app.listen(PORT, HOST, () => {
-        console.log(`Server running on port ${PORT}`);
-        console.log(`Bind Host: ${HOST}`);
-        console.log(`App URL (local): http://localhost:${PORT}`);
-        console.log(`API URL (local): http://localhost:${PORT}/api`);
-        console.log('For other devices, use your machine LAN IP in place of localhost.');
-    });
+  app.listen(PORT, HOST, () => {
+    console.log(`Server running on port ${PORT}`);
+    console.log(`Bind Host: ${HOST}`);
+    console.log(`App URL (local): http://localhost:${PORT}`);
+    console.log(`API URL (local): http://localhost:${PORT}/api`);
+    console.log('For other devices, use your machine LAN IP in place of localhost.');
+  });
 }
 
 module.exports = app;

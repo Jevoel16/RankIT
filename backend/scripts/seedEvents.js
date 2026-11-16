@@ -67,9 +67,7 @@ function buildSetCriteria(eventName, setCount) {
 
   return Array.from({ length: parsedSetCount }, (_, index) => {
     const isLast = index === parsedSetCount - 1;
-    const weight = isLast
-      ? Number((100 - baseWeight * (parsedSetCount - 1)).toFixed(2))
-      : baseWeight;
+    const weight = isLast ? Number((100 - baseWeight * (parsedSetCount - 1)).toFixed(2)) : baseWeight;
 
     return {
       label: `Set ${index + 1}`,
@@ -104,15 +102,14 @@ async function seedEvents() {
 
   for (const [index, blueprint] of EVENT_BLUEPRINTS.entries()) {
     const assignedTabulator = approvedTabulators[index % approvedTabulators.length];
-    const criteria = blueprint.scoringMode === 'sets'
-      ? buildSetCriteria(blueprint.name, blueprint.setCount || 3)
-      : blueprint.criteria;
+    const criteria =
+      blueprint.scoringMode === 'sets' ? buildSetCriteria(blueprint.name, blueprint.setCount || 3) : blueprint.criteria;
 
     const event = await Event.create({
       name: blueprint.name,
       category: blueprint.category,
       scoringMode: blueprint.scoringMode,
-      setCount: blueprint.scoringMode === 'sets' ? (blueprint.setCount || criteria.length) : null,
+      setCount: blueprint.scoringMode === 'sets' ? blueprint.setCount || criteria.length : null,
       criteria,
       requiredTalliers: blueprint.requiredTalliers,
       completedTalliers: 0,

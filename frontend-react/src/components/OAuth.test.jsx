@@ -31,7 +31,10 @@ test('renders nothing when no provider is configured', async () => {
 });
 
 test('reserves space while providers load', () => {
-  vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})));
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() => new Promise(() => {}))
+  );
   const { container } = render(<OAuthButtons />);
   expect(container.querySelector('.oauth[aria-busy="true"] .ui-skeleton')).toBeInTheDocument();
 });

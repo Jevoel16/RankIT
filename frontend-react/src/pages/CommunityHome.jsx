@@ -188,7 +188,12 @@ export default function CommunityHome() {
                 {events.length === 0 && <li className="muted event-picker__none">No events match.</li>}
               </ul>
             </aside>
-            <Leaderboard rows={eventRows} loading={eventState.loading} error={eventState.error} emptyTitle="No scores yet" />
+            <Leaderboard
+              rows={eventRows}
+              loading={eventState.loading}
+              error={eventState.error}
+              emptyTitle="No scores yet"
+            />
           </div>
         )}
 
@@ -211,12 +216,18 @@ export default function CommunityHome() {
               rows={categoryRows}
               loading={categoryState.loading}
               error={categoryState.error}
-              emptyTitle="No category points yet" />
+              emptyTitle="No category points yet"
+            />
           </div>
         )}
 
         {view === 'overall' && (
-          <Leaderboard rows={overallRows} loading={overallState.loading} error={overallState.error} emptyTitle="No overall points yet" />
+          <Leaderboard
+            rows={overallRows}
+            loading={overallState.loading}
+            error={overallState.error}
+            emptyTitle="No overall points yet"
+          />
         )}
       </TabPanel>
 

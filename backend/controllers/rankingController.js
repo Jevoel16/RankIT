@@ -85,7 +85,9 @@ const rankRowsByEvent = (rows) => {
   const rankedRows = [];
 
   groupedByEvent.forEach((eventRows) => {
-    const hasPrecomputedRanks = eventRows.every((row) => Number.isFinite(Number(row.eventRank)) && Number(row.eventRank) > 0);
+    const hasPrecomputedRanks = eventRows.every(
+      (row) => Number.isFinite(Number(row.eventRank)) && Number(row.eventRank) > 0
+    );
 
     if (hasPrecomputedRanks) {
       const sortedByRank = [...eventRows].sort((a, b) => {
@@ -132,12 +134,14 @@ const rankRowsByEvent = (rows) => {
 };
 
 const buildBaseContestantScoringPipeline = ({ categoryName } = {}) => {
-  const normalizedCategory = String(categoryName || '').trim().toLowerCase();
+  const normalizedCategory = String(categoryName || '')
+    .trim()
+    .toLowerCase();
   const categoryTargetsSports = normalizedCategory === 'sports events category';
   const categoryFilter = categoryName
-    ? (categoryTargetsSports
+    ? categoryTargetsSports
       ? { 'event.category': '__none__' }
-      : { 'event.category': { $regex: `^${escapeRegex(String(categoryName).trim())}$`, $options: 'i' } })
+      : { 'event.category': { $regex: `^${escapeRegex(String(categoryName).trim())}$`, $options: 'i' } }
     : { 'event.category': { $ne: 'Sports Events Category' } };
 
   const pipeline = [
@@ -163,10 +167,7 @@ const buildBaseContestantScoringPipeline = ({ categoryName } = {}) => {
           {
             $match: {
               $expr: {
-                $and: [
-                  { $eq: ['$contestantId', '$$contestantId'] },
-                  { $eq: ['$eventId', '$$eventId'] }
-                ]
+                $and: [{ $eq: ['$contestantId', '$$contestantId'] }, { $eq: ['$eventId', '$$eventId'] }]
               }
             }
           },
@@ -235,17 +236,13 @@ const buildBaseContestantScoringPipeline = ({ categoryName } = {}) => {
 };
 
 const buildSportsPerEventRows = async ({ categoryName } = {}) => {
-  const shouldIncludeSports = categoryName
-    ? /^sports events category$/i.test(String(categoryName).trim())
-    : true;
+  const shouldIncludeSports = categoryName ? /^sports events category$/i.test(String(categoryName).trim()) : true;
 
   if (!shouldIncludeSports) {
     return [];
   }
 
-  const sportsEvents = await Event.find({ category: 'Sports Events Category' })
-    .select('_id name category')
-    .lean();
+  const sportsEvents = await Event.find({ category: 'Sports Events Category' }).select('_id name category').lean();
 
   const rows = [];
 
@@ -277,9 +274,7 @@ const buildSportsPerEventRows = async ({ categoryName } = {}) => {
 
 const calculateCategoryRankings = async (categoryName) => {
   const [nonSportsRows, sportsRows] = await Promise.all([
-    Contestant.aggregate([
-      ...buildBaseContestantScoringPipeline({ categoryName })
-    ]),
+    Contestant.aggregate([...buildBaseContestantScoringPipeline({ categoryName })]),
     buildSportsPerEventRows({ categoryName })
   ]);
 
@@ -322,11 +317,7 @@ const calculateCategoryRankings = async (categoryName) => {
     .map((item) => ({
       ...item,
       categoryTotalPoints: Number(
-        (
-          item.eventsPlayed > 0
-            ? Number(item.categoryTotalPoints || 0) / Number(item.eventsPlayed || 1)
-            : 0
-        ).toFixed(4)
+        (item.eventsPlayed > 0 ? Number(item.categoryTotalPoints || 0) / Number(item.eventsPlayed || 1) : 0).toFixed(4)
       ),
       eventBreakdown: item.eventBreakdown.sort((a, b) => a.eventName.localeCompare(b.eventName))
     }))
@@ -407,15 +398,14 @@ const calculateOverallRankings = async () => {
     .map((item) => ({
       ...item,
       weightedTotal: Number(
-        (
-          Object.keys(item.categoryTotals).length > 0
-            ? Object.keys(item.categoryTotals).reduce((sum, categoryName) => {
+        (Object.keys(item.categoryTotals).length > 0
+          ? Object.keys(item.categoryTotals).reduce((sum, categoryName) => {
               const total = Number(item.categoryTotals[categoryName] || 0);
               const eventsPlayed = Number(item.categoryEventCounts[categoryName] || 0);
               const averageByCategory = eventsPlayed > 0 ? total / eventsPlayed : 0;
               return sum + averageByCategory;
             }, 0) / Object.keys(item.categoryTotals).length
-            : 0
+          : 0
         ).toFixed(4)
       ),
       eventBreakdown: item.eventBreakdown.sort((a, b) => {

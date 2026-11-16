@@ -6,9 +6,7 @@ const getAudits = async (req, res) => {
     filter.eventId = req.query.eventId;
   }
 
-  const logs = await Audit.find(filter)
-    .populate('actorId', 'username role')
-    .sort({ createdAt: -1 });
+  const logs = await Audit.find(filter).populate('actorId', 'username role').sort({ createdAt: -1 });
 
   return res.json(logs);
 };

@@ -32,7 +32,7 @@ export default function RecoveryPanel() {
     // Admins first, then everyone else who could be promoted.
     return (users || [])
       .filter((user) => !keyword || user.username.toLowerCase().includes(keyword))
-      .sort((a, b) => (a.role === 'admin') === (b.role === 'admin') ? 0 : a.role === 'admin' ? -1 : 1);
+      .sort((a, b) => ((a.role === 'admin') === (b.role === 'admin') ? 0 : a.role === 'admin' ? -1 : 1));
   }, [users, search]);
 
   const promote = async (user) => {

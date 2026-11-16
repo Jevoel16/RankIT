@@ -52,7 +52,12 @@ export default function TabulatorPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { eventId: routeEventId } = useParams();
-  const { events, loading: eventsLoading, error: eventsError, reload: reloadEvents } = useEvents({
+  const {
+    events,
+    loading: eventsLoading,
+    error: eventsError,
+    reload: reloadEvents
+  } = useEvents({
     onError: toast.error
   });
   const [storedEventId, setStoredEventId] = usePersistentState(`rankit_ui_tabulator_event_${user?.id || 'anon'}`, '');
@@ -144,19 +149,22 @@ export default function TabulatorPage() {
             id: 'reports',
             label: 'Reports',
             render: () =>
-              guard(() => (
-                <div className="form-stack">
-                  <div>
-                    <Button
-                      variant="primary"
-                      loading={report.loading}
-                      onClick={() => report.generate(event._id).catch((error) => toast.error(error.message))}
-                    >
-                      Preview master report
-                    </Button>
+              guard(
+                () => (
+                  <div className="form-stack">
+                    <div>
+                      <Button
+                        variant="primary"
+                        loading={report.loading}
+                        onClick={() => report.generate(event._id).catch((error) => toast.error(error.message))}
+                      >
+                        Preview master report
+                      </Button>
+                    </div>
                   </div>
-                </div>
-              ), { needsScores: false })
+                ),
+                { needsScores: false }
+              )
           }
         ]}
       />

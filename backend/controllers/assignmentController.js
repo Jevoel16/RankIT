@@ -145,10 +145,7 @@ const getTabulatorEventAssignmentSummary = async (req, res) => {
       $lookup: {
         from: 'scoresheets',
         let: { eventId: '$_id' },
-        pipeline: [
-          { $match: { $expr: { $eq: ['$eventId', '$$eventId'] } } },
-          { $group: { _id: '$tallierId' } }
-        ],
+        pipeline: [{ $match: { $expr: { $eq: ['$eventId', '$$eventId'] } } }, { $group: { _id: '$tallierId' } }],
         as: 'activeTallierDocs'
       }
     },
