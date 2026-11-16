@@ -5,6 +5,7 @@ import { Podium, RankingList, StatusBadge } from '../components/rankings/Ranking
 import { Skeleton } from '../components/ui';
 import { useCategoryRankings, useEventLeaderboard, useOverallRankings } from '../hooks/usePublicRankings';
 import { isLiveBadge, normalizeCategoryRows, normalizeEventRows, normalizeOverallRows } from '../utils/rankings';
+import usePageTitle from '../hooks/usePageTitle';
 
 const DEFAULT_SECONDS = 15;
 
@@ -21,6 +22,7 @@ function useQrCode(url) {
 // Full-screen projector view: rotates event -> category -> overall standings.
 // URL options: /display/:eventId?rotate=0 (pin the event) &seconds=20
 export default function DisplayPage() {
+  usePageTitle('Display');
   const { eventId = '' } = useParams();
   const [params] = useSearchParams();
   const seconds = Math.max(5, Number(params.get('seconds')) || DEFAULT_SECONDS);

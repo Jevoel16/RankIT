@@ -21,9 +21,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-test('renders the public community page with staff login', async () => {
-  render(
-    <MemoryRouter initialEntries={['/']}>
+function renderAt(path) {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
       <AuthProvider>
         <ThemeProvider>
           <App />
@@ -31,7 +31,20 @@ test('renders the public community page with staff login', async () => {
       </AuthProvider>
     </MemoryRouter>
   );
+}
+
+test('renders the public community page with staff login', async () => {
+  renderAt('/');
 
   expect(await screen.findByRole('link', { name: /^sign in$/i })).toBeInTheDocument();
   expect(screen.getByRole('link', { name: /sprucetrap/i })).toHaveAttribute('href', 'https://github.com/Jevoel16');
+});
+
+test('an unknown address shows the 404 page with the footer', async () => {
+  renderAt('/no-such-page');
+
+  expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Back to live rankings' })).toHaveAttribute('href', '/');
+  expect(screen.getByRole('link', { name: 'License' })).toBeInTheDocument();
+  expect(document.title).toBe('Page not found · RankIT');
 });

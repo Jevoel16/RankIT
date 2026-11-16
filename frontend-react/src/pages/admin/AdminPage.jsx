@@ -9,8 +9,10 @@ import AuditTrailPanel from './AuditTrailPanel';
 import CreateEventPanel from './CreateEventPanel';
 import { BackupPanel, CommunityAccessPanel, MasterReportPanel } from './SettingsPanels';
 import UserDirectoryPanel from './UserDirectoryPanel';
+import usePageTitle from '../../hooks/usePageTitle';
 
 export default function AdminPage() {
+  usePageTitle('Admin');
   const toast = useToast();
   const { events, loading, error, reload } = useEvents({ onError: toast.error });
 

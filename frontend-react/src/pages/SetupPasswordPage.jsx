@@ -3,10 +3,12 @@ import { Link } from 'react-router-dom';
 import { fetchPasswordSetup, submitPasswordSetup } from '../api';
 import { Button, FormField, Skeleton } from '../components/ui';
 import { homePathForRole } from '../utils/roles';
+import usePageTitle from '../hooks/usePageTitle';
 
 // Shown once, right after the first Google/GitHub sign-in: the user picks a password
 // so they can also sign in with their username.
 export default function SetupPasswordPage() {
+  usePageTitle('Set your password');
   const [username, setUsername] = useState(null);
   const [loadError, setLoadError] = useState('');
   const [password, setPassword] = useState('');

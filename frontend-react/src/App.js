@@ -6,8 +6,6 @@ import './styles/pages.css';
 import './styles/print.css';
 import AppShell from './components/AppShell.jsx';
 import ProtectedRouter from './components/ProtectedRouter.jsx';
-import { useAuth } from './hooks/useAuth';
-import { homePathForRole } from './utils/roles';
 import LoginPage from './pages/LoginPage.jsx';
 import SetupPasswordPage from './pages/SetupPasswordPage.jsx';
 import TabulatorPage from './pages/tabulator/TabulatorPage.jsx';
@@ -16,14 +14,21 @@ import SuperadminPage from './pages/superadmin/SuperadminPage.jsx';
 import CommunityHome from './pages/CommunityHome.jsx';
 import GrievancePage from './pages/grievance/GrievancePage.jsx';
 import DisplayPage from './pages/DisplayPage.jsx';
+import NotFoundPage from './pages/NotFoundPage.jsx';
+import ErrorBoundary from './components/ErrorBoundary.jsx';
 
 function App() {
-  const { isAuthenticated, user } = useAuth();
-
   return (
     <Routes>
       {/* Projector view runs without the app chrome. */}
-      <Route path="/display/:eventId?" element={<DisplayPage />} />
+      <Route
+        path="/display/:eventId?"
+        element={
+          <ErrorBoundary>
+            <DisplayPage />
+          </ErrorBoundary>
+        }
+      />
       <Route
         element={
           <AppShell>
@@ -76,7 +81,7 @@ function App() {
             </ProtectedRouter>
           }
         />
-        <Route path="*" element={<Navigate to={isAuthenticated ? homePathForRole(user?.role) : '/'} replace />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>
   );

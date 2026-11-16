@@ -5,6 +5,7 @@ import { EmptyState, ErrorState, Skeleton, TabPanel, Tabs } from '../components/
 import usePersistentState from '../hooks/usePersistentState';
 import { useCategoryRankings, useEventLeaderboard, useOverallRankings } from '../hooks/usePublicRankings';
 import { isLiveBadge, normalizeCategoryRows, normalizeEventRows, normalizeOverallRows } from '../utils/rankings';
+import usePageTitle from '../hooks/usePageTitle';
 
 const TABS_ID = 'community-views';
 
@@ -22,6 +23,7 @@ export function Leaderboard({ rows, loading, error, emptyTitle }) {
 }
 
 export default function CommunityHome() {
+  usePageTitle(null);
   const location = useLocation();
   const notice = new URLSearchParams(location.search).get('notice') || '';
   const [prefs, setPrefs] = usePersistentState('rankit_ui_community', { view: 'event', eventId: '', category: '' });

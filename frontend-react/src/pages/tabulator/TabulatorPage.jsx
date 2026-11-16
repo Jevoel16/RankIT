@@ -11,6 +11,7 @@ import usePersistentState from '../../hooks/usePersistentState';
 import { isSportsEvent } from '../../utils/events';
 import CriteriaScoreForm from './CriteriaScoreForm';
 import SportsMatchForm from './SportsMatchForm';
+import usePageTitle from '../../hooks/usePageTitle';
 
 const formatScore = (value) => (typeof value === 'number' ? value.toFixed(2) : value || '-');
 const formatTime = (value) => (value ? new Date(value).toLocaleString() : '-');
@@ -48,6 +49,7 @@ function RecordedScores({ records, sports }) {
 }
 
 export default function TabulatorPage() {
+  usePageTitle('Tabulator');
   const toast = useToast();
   const { user } = useAuth();
   const navigate = useNavigate();

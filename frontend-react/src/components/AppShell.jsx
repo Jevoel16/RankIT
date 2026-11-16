@@ -4,6 +4,7 @@ import { useAuth } from '../hooks/useAuth';
 import { ROLE_LABELS, navLinksForRole, normalizeRole } from '../utils/roles';
 import { ConnectedAccountsModal, oauthErrorMessage } from './OAuth';
 import ThemeSwitcher from './ThemeSwitcher';
+import ErrorBoundary from './ErrorBoundary';
 
 const isActive = (link, pathname) => {
   if (link.exact) return pathname === link.to;
@@ -172,7 +173,7 @@ export default function AppShell({ children, bare = false }) {
       )}
 
       <main id="main-content" className="content-shell" tabIndex={-1}>
-        {children}
+        <ErrorBoundary key={pathname}>{children}</ErrorBoundary>
       </main>
 
       <footer className="site-footer no-print">

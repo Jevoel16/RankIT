@@ -4,8 +4,10 @@ import { OAuthButtons, oauthErrorMessage } from '../components/OAuth';
 import { Button, FormField } from '../components/ui';
 import { useAuth } from '../hooks/useAuth';
 import { homePathForRole } from '../utils/roles';
+import usePageTitle from '../hooks/usePageTitle';
 
 export default function LoginPage() {
+  usePageTitle('Sign in');
   const { login, isAuthenticated, user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();

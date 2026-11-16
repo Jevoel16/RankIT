@@ -7,6 +7,7 @@ import { useAuth } from '../../hooks/useAuth';
 import useEvents from '../../hooks/useEvents';
 import useMasterReport from '../../hooks/useMasterReport';
 import usePersistentState from '../../hooks/usePersistentState';
+import usePageTitle from '../../hooks/usePageTitle';
 
 // Deductions apply to judged (non-sports) events only.
 const SPECIAL_CATEGORY = 'Special Events Category';
@@ -72,6 +73,7 @@ function DeductionDialog({ contestant, onClose, onFiled }) {
 }
 
 export default function GrievancePage() {
+  usePageTitle('Grievance');
   const toast = useToast();
   const { user } = useAuth();
   const { events: allEvents, loading, error: eventsError, reload: reloadEvents } = useEvents({ onError: toast.error });
