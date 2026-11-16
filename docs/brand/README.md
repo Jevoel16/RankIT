@@ -12,7 +12,8 @@ The logo is a dark rounded tile with three podium bars (2nd, 1st, 3rd) in the br
 | `frontend-react/public/icon-192.png`, `icon-512.png`, `icon-maskable-512.png` | Web app manifest / Android install |
 | `oauth-google-120.png` | Google Cloud → OAuth consent screen → App logo (120×120) |
 | `oauth-github-512.png` | GitHub → Settings → Developer settings → OAuth Apps → Upload logo (badge background `#0b1017`) |
-| `github-social-preview.png` | GitHub repo → Settings → Social preview (1280×640) |
+| `../images/social-preview.png` | GitHub repo → Settings → Social preview (1280×640) |
+| `frontend-react/public/og-image.png` | Open Graph / Twitter link preview (1200×630, cropped from the social preview) |
 | `rankit-icon-1024.png` | Anywhere else that wants a large square icon (Vercel, slides, chat avatars) |
 | `rankit-mark.svg` | The mark without the tile, for light backgrounds and print |
 
