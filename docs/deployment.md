@@ -36,7 +36,7 @@ URLs. CI (`.github/workflows/ci.yml`) runs lint, tests, build and `npm audit` on
    install settings on their defaults: `vercel.json` sets them (installs both packages, builds `frontend-react`,
    serves `frontend-react/build`).
 3. **Settings → Functions → Region:** the same region as the Atlas cluster. Node.js version comes from the root
-   `package.json` (`22.x`).
+   `package.json` (`26.x`).
 4. **Settings → Environment Variables:**
 
    | Name | Environments | Value |
@@ -143,6 +143,7 @@ disables rejected ones, and signs everyone out. Tell staff their new username (t
 
 On a preview URL first, then production:
 
+- `/api/health` returns `{ "status": "ok", "database": "up" }`.
 - Public page loads and shows rankings (or "Stay tuned").
 - Staff sign in works for each role; DevTools → Application → Cookies shows `rankit_session` as `HttpOnly`,
   `Secure`, `SameSite=Lax`, and Local Storage has no token.
