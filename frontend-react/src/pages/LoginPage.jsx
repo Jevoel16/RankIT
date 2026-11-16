@@ -15,13 +15,12 @@ export default function LoginPage() {
   // Results of a Google/GitHub round trip come back as ?oauth=pending or ?oauth_error=<code>.
   const oauthError = searchParams.get('oauth_error');
   const oauthPending = searchParams.get('oauth') === 'pending';
-  const pendingName = oauthPending ? searchParams.get('username') || '' : '';
-  const [username, setUsername] = useState(pendingName);
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState(oauthError ? oauthErrorMessage(oauthError) : location.state?.notice || '');
   const [success] = useState(
     oauthPending
-      ? `You're signed up${pendingName ? ` as ${pendingName}` : ''}. An admin will assign your role, then you can sign in.`
+      ? "You're signed up. An admin will assign your role, then you can sign in."
       : location.state?.success || ''
   );
   const [loading, setLoading] = useState(false);

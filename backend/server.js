@@ -4,6 +4,7 @@ const helmet = require('helmet');
 const cookieParser = require('cookie-parser');
 const dotenv = require('dotenv');
 const path = require('path');
+const mongoose = require('mongoose');
 const connectDB = require('./config/db');
 const { errorHandler, notFoundHandler } = require('./utils/httpErrors');
 const { rejectOperatorKeys, requireAppHeader } = require('./middleware/validate');
@@ -21,8 +22,10 @@ const rankingRoutes = require('./routes/rankingRoutes');
 const recoveryRoutes = require('./routes/recoveryRoutes');
 const oauthRoutes = require('./routes/oauthRoutes');
 const { listProviders } = require('./controllers/oauthController');
+const { appUrl } = require('./config/oauth');
 
 dotenv.config({ quiet: true });
+require('./config/env').assertConfig();
 
 const corsOptions = require('./config/cors');
 
@@ -62,7 +65,8 @@ if (process.env.NODE_ENV === 'production') {
   app.use((req, res, next) => {
     const isHttps = req.secure || String(req.headers['x-forwarded-proto'] || '').toLowerCase() === 'https';
     if (!isHttps) {
-      return res.redirect(301, `https://${req.headers.host}${req.originalUrl}`);
+      // Build from APP_URL, never the Host header, so the redirect can't point elsewhere.
+      return res.redirect(301, `${appUrl()}${req.originalUrl}`);
     }
 
     res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
@@ -76,6 +80,13 @@ app.get('/api', (req, res) => {
 
 // Reads only environment config, so the login page can show its buttons even while the database is down.
 app.get('/api/auth/providers', listProviders);
+
+// Liveness plus a database ping, for uptime checks.
+app.get('/api/health', async (req, res) => {
+  await connectDB();
+  await mongoose.connection.db.admin().ping();
+  res.json({ status: 'ok', database: 'up' });
+});
 
 // Every other API route needs the database; connect lazily so cold starts reuse the cached pool.
 app.use('/api', async (req, res, next) => {

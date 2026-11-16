@@ -1,6 +1,11 @@
 const jwt = require('jsonwebtoken');
 
 const COOKIE_NAME = 'rankit_session';
+// A session ends after 2 hours without a request, and after JWT_EXPIRES_IN (12h) at most.
+const IDLE_SECONDS = 2 * 60 * 60;
+// Requests within this many seconds of the last token reuse it instead of re-signing.
+const REFRESH_AFTER_SECONDS = 10 * 60;
+const UNIT_SECONDS = { s: 1, m: 60, h: 3600, d: 86400 };
 
 const getSecret = () => {
   const secret = process.env.JWT_SECRET;
@@ -8,13 +13,28 @@ const getSecret = () => {
   return secret;
 };
 
-const signSessionToken = (user) =>
-  jwt.sign({ userId: user._id.toString(), tv: user.tokenVersion || 0 }, getSecret(), {
-    expiresIn: process.env.JWT_EXPIRES_IN || '12h',
+// Accepts the "12h" / "30m" / "3600" forms used in .env.example; anything else falls back to 12h.
+const parseDuration = (value) => {
+  const match = /^(\d+)\s*([smhd]?)$/.exec(String(value ?? '').trim());
+  if (!match || Number(match[1]) === 0) return 12 * 3600;
+  return Number(match[1]) * UNIT_SECONDS[match[2] || 's'];
+};
+
+const nowSeconds = () => Math.floor(Date.now() / 1000);
+
+// `st` is when the user signed in; refreshed tokens keep it so the absolute limit holds.
+const signSessionToken = (user, startedAt = nowSeconds()) => {
+  const absoluteEnd = startedAt + parseDuration(process.env.JWT_EXPIRES_IN);
+  const expiresIn = Math.max(1, Math.min(IDLE_SECONDS, absoluteEnd - nowSeconds()));
+  return jwt.sign({ userId: user._id.toString(), tv: user.tokenVersion || 0, st: startedAt }, getSecret(), {
+    expiresIn,
     algorithm: 'HS256'
   });
+};
 
 const verifySessionToken = (token) => jwt.verify(token, getSecret(), { algorithms: ['HS256'] });
+
+const shouldRefresh = (payload) => nowSeconds() - payload.iat >= REFRESH_AFTER_SECONDS;
 
 // Secure cookies need HTTPS, so they are only forced in production; SameSite=Lax keeps
 // the cookie off cross-site POST/PATCH/DELETE requests.
@@ -32,4 +52,13 @@ const setSessionCookie = (res, token) => {
 
 const clearSessionCookie = (res) => res.clearCookie(COOKIE_NAME, cookieOptions());
 
-module.exports = { COOKIE_NAME, signSessionToken, verifySessionToken, setSessionCookie, clearSessionCookie };
+module.exports = {
+  COOKIE_NAME,
+  IDLE_SECONDS,
+  parseDuration,
+  signSessionToken,
+  verifySessionToken,
+  shouldRefresh,
+  setSessionCookie,
+  clearSessionCookie
+};

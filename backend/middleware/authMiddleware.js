@@ -1,4 +1,11 @@
-const { COOKIE_NAME, verifySessionToken, clearSessionCookie } = require('../utils/authCookie');
+const {
+  COOKIE_NAME,
+  verifySessionToken,
+  clearSessionCookie,
+  setSessionCookie,
+  signSessionToken,
+  shouldRefresh
+} = require('../utils/authCookie');
 const User = require('../models/User');
 const { isActive } = User;
 const Event = require('../models/Event');
@@ -35,6 +42,9 @@ const authenticate = async (req, res, next) => {
       clearSessionCookie(res);
       return res.status(401).json({ message: 'Session expired. Please sign in again.' });
     }
+
+    // Sliding idle window: active users get a fresh token; idle ones expire after IDLE_SECONDS.
+    if (shouldRefresh(payload)) setSessionCookie(res, signSessionToken(user, payload.st || payload.iat));
 
     // Keep the hash off req.user; nothing downstream needs it.
     const plain = user.toObject();

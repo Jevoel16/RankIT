@@ -117,7 +117,7 @@ describe('oauth sign-up and sign-in', () => {
   it('keeps pending accounts out until an admin assigns a role', async () => {
     mockProvider({ sub: 'g-100', email: 'ana.cruz@example.com', email_verified: true });
     const res = await runFlow(setupAgent(), 'google', {});
-    expect(res.headers.location).toBe('/login?oauth=pending&username=ana.cruz');
+    expect(res.headers.location).toBe('/login?oauth=pending');
 
     const password = await request(app)
       .post('/api/users/login')

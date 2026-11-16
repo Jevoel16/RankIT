@@ -25,6 +25,12 @@ describe('health and errors', () => {
     expect(res.status).toBe(200);
   });
 
+  it('reports health with a database ping', async () => {
+    const res = await request(app).get('/api/health');
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ status: 'ok', database: 'up' });
+  });
+
   it('returns JSON 404 for unknown API routes', async () => {
     const res = await request(app).get('/api/does-not-exist');
     expect(res.status).toBe(404);
@@ -121,6 +127,27 @@ describe('session cookie', () => {
     const out = await agent.post('/api/users/logout');
     expect(out.status).toBe(200);
     expect((await agent.get('/api/users/me')).status).toBe(401);
+  });
+
+  it('revokes the token on sign-out, not just the cookie', async () => {
+    const res = await request(app)
+      .post('/api/users/login')
+      .set(APP_HEADER)
+      .send({ username: users.grievance.username, password: PASSWORD });
+    const cookie = res.headers['set-cookie'][0].split(';')[0];
+
+    await request(app).post('/api/users/logout').set(APP_HEADER).set('Cookie', cookie);
+    const reused = await request(app).get('/api/users/me').set('Cookie', cookie);
+    expect(reused.status).toBe(401);
+  });
+
+  it('answers an unknown username like a wrong password', async () => {
+    const res = await request(app)
+      .post('/api/users/login')
+      .set(APP_HEADER)
+      .send({ username: 'nobody-here', password: PASSWORD });
+    expect(res.status).toBe(401);
+    expect(res.body.message).toBe('Invalid credentials.');
   });
 
   it('rejects state-changing requests without the app header', async () => {
@@ -325,6 +352,18 @@ describe('events, scores and deductions', () => {
         scores: [{ criteriaName: 'Beauty', value: 45 }]
       });
     expect(res.status).toBe(201);
+  });
+
+  it("keeps another tabulator out of this event's scores", async () => {
+    const other = await loginAs(app, await createUser('bea', 'tabulator'));
+    const record = await other.post('/api/scores/record').send({
+      eventId,
+      contestantId,
+      physicalJudgeName: 'Judge B',
+      scores: [{ criteriaName: 'Beauty', value: 50 }]
+    });
+    expect(record.status).toBe(403);
+    expect((await other.get(`/api/scores/event/${eventId}`)).status).toBe(403);
   });
 
   it('validates grievance deductions', async () => {

@@ -62,4 +62,4 @@ const normalizeProfile = (name, data) => {
   return { providerId: data.id ? String(data.id) : '', login, emailVerified: true, nameHint: login };
 };
 
-module.exports = { PROVIDER_NAMES, getProvider, enabledProviders, normalizeProfile };
+module.exports = { PROVIDER_NAMES, appUrl, getProvider, enabledProviders, normalizeProfile };

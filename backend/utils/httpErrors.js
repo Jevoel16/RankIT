@@ -44,7 +44,8 @@ const errorHandler = (error, req, res, next) => {
     return res.status(503).json({ message: 'Database is unavailable. Please try again shortly.' });
   }
 
-  console.error(`[error] ${req.method} ${req.originalUrl}:`, error?.stack || error);
+  // req.path, not originalUrl: query strings can hold OAuth codes and state.
+  console.error(`[error] ${req.method} ${req.path}:`, error?.stack || error);
   return res.status(500).json({ message: 'Internal server error.' });
 };
 

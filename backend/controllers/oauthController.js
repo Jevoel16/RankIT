@@ -165,8 +165,8 @@ const uniqueUsername = async (nameHint) => {
   return `${base}${crypto.randomInt(1000, 9999)}`;
 };
 
-const pendingRedirect = (res, user) =>
-  res.redirect(302, `/login?oauth=pending&username=${encodeURIComponent(user.username)}`);
+// No username in the URL: it would end up in browser history and server logs.
+const pendingRedirect = (res) => res.redirect(302, '/login?oauth=pending');
 
 const signIn = async (res, user, providerName) => {
   if (user.disabled) return fail(res, 'disabled');
@@ -180,7 +180,7 @@ const signIn = async (res, user, providerName) => {
     res.cookie(SETUP_COOKIE, token, { ...stateCookieOptions(), maxAge: SETUP_TTL_SECONDS * 1000 });
     return res.redirect(302, '/setup-password');
   }
-  if (user.role === 'pending') return pendingRedirect(res, user);
+  if (user.role === 'pending') return pendingRedirect(res);
   setSessionCookie(res, signSessionToken(user));
   await audit('USER_OAUTH_LOGGED_IN', user, { username: user.username, role: user.role, provider: providerName });
   // The login page sends signed-in users on to their role's home.

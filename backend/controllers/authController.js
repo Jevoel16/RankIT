@@ -1,7 +1,16 @@
 const bcrypt = require('bcryptjs');
-const { signSessionToken, setSessionCookie, clearSessionCookie } = require('../utils/authCookie');
+const {
+  COOKIE_NAME,
+  signSessionToken,
+  verifySessionToken,
+  setSessionCookie,
+  clearSessionCookie
+} = require('../utils/authCookie');
 const User = require('../models/User');
 const Audit = require('../models/Audit');
+
+// Compared against when the username doesn't exist, so both cases take the same time.
+const DUMMY_HASH = '$2a$12$aPw0SoqtGDwaWCHX0dym/OhFrAAsJkeuB9Y1tkzer4jQXLgU04rgK';
 
 const writeAudit = async ({ action, actorId, entityType, entityId, metadata }) => {
   try {
@@ -18,8 +27,9 @@ const loginUser = async (req, res) => {
 
   const user = await User.findOne({ username: username.toLowerCase().trim() });
 
-  // Accounts that never set a password have nothing to compare against.
-  if (!user || !user.password || !(await bcrypt.compare(password, user.password))) {
+  // Accounts that never set a password compare against the dummy hash and fail the same way.
+  const matches = await bcrypt.compare(password, user?.password || DUMMY_HASH);
+  if (!user || !user.password || !matches) {
     return res.status(401).json({ message: 'Invalid credentials.' });
   }
 
@@ -43,7 +53,20 @@ const loginUser = async (req, res) => {
   return res.json({ user: { id: user._id, username: user.username, role: user.role } });
 };
 
-const logoutUser = (req, res) => {
+// Bumping tokenVersion revokes this token on the server, not just in this browser.
+// It also ends the user's other sessions (see docs/decisions.md).
+const logoutUser = async (req, res) => {
+  const token = req.cookies?.[COOKIE_NAME];
+  if (token) {
+    try {
+      const { userId, tv } = verifySessionToken(token);
+      // Older accounts may have no tokenVersion yet, which counts as 0.
+      const version = tv ? tv : { $in: [0, null] };
+      await User.updateOne({ _id: userId, tokenVersion: version }, { $inc: { tokenVersion: 1 } });
+    } catch {
+      // Expired or forged tokens are already useless; just clear the cookie.
+    }
+  }
   clearSessionCookie(res);
   return res.json({ message: 'Signed out.' });
 };
