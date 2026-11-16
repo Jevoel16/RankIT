@@ -2,7 +2,8 @@ const Event = require('../models/Event');
 const ScoreSheet = require('../models/ScoreSheet');
 const Audit = require('../models/Audit');
 const User = require('../models/User');
-const { sendClientError } = require('../utils/httpErrors');
+const { HttpError, sendClientError } = require('../utils/httpErrors');
+const { EVENT_STATUS, canTransition } = require('../utils/eventLifecycle');
 const { listLimit } = require('../utils/listLimit');
 
 let attemptedLegacyCategoryIndexDrop = false;
@@ -236,6 +237,9 @@ const updateEvent = async (req, res) => {
     if (!existing) {
       return res.status(404).json({ message: 'Event not found.' });
     }
+    if (existing.eventStatus === EVENT_STATUS.FINALIZED) {
+      return res.status(409).json({ message: 'This event has ended. Reopen it before changing its setup.' });
+    }
 
     const nextScoringMode = normalizeScoringMode(
       Object.prototype.hasOwnProperty.call(req.body, 'scoringMode') ? req.body.scoringMode : existing.scoringMode
@@ -351,145 +355,150 @@ const getEventUnlockStatus = async (req, res) => {
   return res.json(state);
 };
 
-const patchEventStatus = async (req, res) => {
-  const { eventId } = req.params;
-  const { eventStatus } = req.body;
-  const adminId = req.user?._id;
-
-  // Validate input
-  if (!['scheduled', 'live', 'finalized'].includes(eventStatus)) {
-    return res.status(400).json({ message: 'Invalid event status. Must be scheduled, live, or finalized.' });
-  }
-
-  const event = await Event.findById(eventId);
-  if (!event) {
-    return res.status(404).json({ message: 'Event not found.' });
-  }
-
-  // Additional checks for finalization
-  if (eventStatus === 'finalized') {
-    // Verify gatekeeper logic is satisfied (all required talliers submitted)
-    const tallyCount = await ScoreSheet.distinct('physicalJudgeName', { eventId });
-    if (tallyCount.length < event.requiredTalliers) {
-      return res.status(400).json({
-        message: `Cannot finalize: Only ${tallyCount.length} of ${event.requiredTalliers} required talliers have submitted.`
-      });
-    }
-
-    // Calculate final rankings using aggregation pipeline
-    const Contestant = require('../models/Contestant');
-
-    const finalRankings = await Contestant.aggregate([
-      {
-        $match: { eventId: event._id }
-      },
-      {
-        $lookup: {
-          from: 'scoresheets',
-          let: { contestantId: '$_id' },
-          pipeline: [
-            {
-              $match: {
-                $expr: {
-                  $and: [{ $eq: ['$contestantId', '$$contestantId'] }, { $eq: ['$eventId', event._id] }]
-                }
-              }
-            },
-            {
-              $group: {
-                _id: null,
-                averageScore: { $avg: '$totalScore' }
+// Frozen standings for a finalized event: average judge score minus deductions, best first.
+const computeFinalResults = async (event) => {
+  const Contestant = require('../models/Contestant');
+  return Contestant.aggregate([
+    {
+      $match: { eventId: event._id }
+    },
+    {
+      $lookup: {
+        from: 'scoresheets',
+        let: { contestantId: '$_id' },
+        pipeline: [
+          {
+            $match: {
+              $expr: {
+                $and: [{ $eq: ['$contestantId', '$$contestantId'] }, { $eq: ['$eventId', event._id] }]
               }
             }
-          ],
-          as: 'stats'
-        }
-      },
-      {
-        $unwind: {
-          path: '$stats',
-          preserveNullAndEmptyArrays: true
-        }
-      },
-      {
-        $addFields: {
-          averageScore: { $ifNull: ['$stats.averageScore', 0] },
-          deductionPoints: {
-            $sum: {
-              $map: {
-                input: { $ifNull: ['$grievances', []] },
-                as: 'entry',
-                in: { $ifNull: ['$$entry.deductionPoints', 0] }
-              }
+          },
+          {
+            $group: {
+              _id: null,
+              averageScore: { $avg: '$totalScore' }
             }
           }
-        }
-      },
-      {
-        $addFields: {
-          finalScore: { $subtract: ['$averageScore', '$deductionPoints'] }
-        }
-      },
-      {
-        $sort: { finalScore: -1, averageScore: -1 }
-      },
-      {
-        $group: {
-          _id: null,
-          results: {
-            $push: {
-              contestantId: '$_id',
-              contestantNumber: '$contestantNumber',
-              contestantName: '$name',
-              averageScore: '$averageScore',
-              totalDeductions: '$deductionPoints',
-              finalScore: '$finalScore'
-            }
-          }
-        }
-      },
-      {
-        $unwind: {
-          path: '$results',
-          includeArrayIndex: 'rank'
-        }
-      },
-      {
-        $addFields: {
-          'results.rank': { $add: ['$rank', 1] }
-        }
-      },
-      {
-        $replaceRoot: { newRoot: '$results' }
+        ],
+        as: 'stats'
       }
-    ]);
+    },
+    {
+      $unwind: {
+        path: '$stats',
+        preserveNullAndEmptyArrays: true
+      }
+    },
+    {
+      $addFields: {
+        averageScore: { $ifNull: ['$stats.averageScore', 0] },
+        deductionPoints: {
+          $sum: {
+            $map: {
+              input: { $ifNull: ['$grievances', []] },
+              as: 'entry',
+              in: { $ifNull: ['$$entry.deductionPoints', 0] }
+            }
+          }
+        }
+      }
+    },
+    {
+      $addFields: {
+        finalScore: { $subtract: ['$averageScore', '$deductionPoints'] }
+      }
+    },
+    {
+      $sort: { finalScore: -1, averageScore: -1 }
+    },
+    {
+      $group: {
+        _id: null,
+        results: {
+          $push: {
+            contestantId: '$_id',
+            contestantNumber: '$contestantNumber',
+            contestantName: '$name',
+            averageScore: '$averageScore',
+            totalDeductions: '$deductionPoints',
+            finalScore: '$finalScore'
+          }
+        }
+      }
+    },
+    {
+      $unwind: {
+        path: '$results',
+        includeArrayIndex: 'rank'
+      }
+    },
+    {
+      $addFields: {
+        'results.rank': { $add: ['$rank', 1] }
+      }
+    },
+    {
+      $replaceRoot: { newRoot: '$results' }
+    }
+  ]);
+};
 
-    event.finalResults = finalRankings;
-    event.finalizedAt = new Date();
-    event.finalizedBy = adminId;
+// Every eventStatus change goes through here, so finalizing always freezes results
+// and reopening always clears them. Throws HttpError for moves the table doesn't allow.
+const changeEventStatus = async (event, nextStatus, actorId) => {
+  const previousStatus = event.eventStatus || EVENT_STATUS.SCHEDULED;
+  if (!canTransition(previousStatus, nextStatus)) {
+    throw new HttpError(409, `Can't move an event from ${previousStatus} to ${nextStatus}.`);
   }
 
-  // Update event status
-  event.eventStatus = eventStatus;
+  if (nextStatus === EVENT_STATUS.FINALIZED) {
+    const judges = await ScoreSheet.distinct('physicalJudgeName', { eventId: event._id });
+    if (judges.length < event.requiredTalliers) {
+      throw new HttpError(
+        400,
+        `Can't end the event yet: ${judges.length} of ${event.requiredTalliers} judges have scores recorded.`
+      );
+    }
+    event.finalResults = await computeFinalResults(event);
+    event.finalizedAt = new Date();
+    event.finalizedBy = actorId;
+  } else if (previousStatus === EVENT_STATUS.FINALIZED) {
+    event.finalResults = [];
+    event.finalizedAt = null;
+    event.finalizedBy = null;
+  }
+
+  event.eventStatus = nextStatus;
   await event.save();
 
-  // Log audit trail
   await writeAudit({
-    action: `EVENT_${eventStatus.toUpperCase()}`,
-    actorId: adminId,
+    action: `EVENT_${nextStatus.toUpperCase()}`,
+    actorId,
     eventId: event._id,
     entityType: 'event',
     entityId: event._id,
     metadata: {
       eventName: event.name,
-      previousStatus: event.eventStatus,
-      newStatus: eventStatus,
-      finalResultsCount: eventStatus === 'finalized' ? event.finalResults.length : 0
+      previousStatus,
+      newStatus: nextStatus,
+      finalResultsCount: event.finalResults.length
     }
   });
 
+  return event;
+};
+
+const patchEventStatus = async (req, res) => {
+  const event = await Event.findById(req.params.eventId);
+  if (!event) {
+    return res.status(404).json({ message: 'Event not found.' });
+  }
+
+  await changeEventStatus(event, req.body.eventStatus, req.user?._id);
+
   return res.status(200).json({
-    message: `Event status updated to ${eventStatus}`,
+    message: `Event status updated to ${event.eventStatus}`,
     event: {
       _id: event._id,
       name: event.name,
@@ -508,5 +517,6 @@ module.exports = {
   updateEvent,
   deleteEvent,
   getEventUnlockStatus,
-  patchEventStatus
+  patchEventStatus,
+  changeEventStatus
 };

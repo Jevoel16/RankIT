@@ -665,7 +665,7 @@ const generateSportsTop4Pairings = async (req, res) => {
 
 const getMasterEventResults = async (req, res) => {
   const eventId = req.params.eventId;
-  const event = await Event.findById(eventId).select('name criteria requiredTalliers category');
+  const event = await Event.findById(eventId).select('name criteria requiredTalliers category eventStatus');
 
   if (!event) {
     return res.status(404).json({ message: 'Event not found.' });
@@ -705,7 +705,8 @@ const getMasterEventResults = async (req, res) => {
       eventName: event.name,
       category: event.category,
       criteria: [],
-      finalized: Boolean(gatekeeper?.unlocked),
+      // Only a real finalization stamps the PDFs; enough judges in is not the same thing.
+      finalized: event.eventStatus === 'finalized',
       requiredTalliers: event.requiredTalliers,
       completedTalliers: Number(gatekeeper?.currentTallies || 0),
       generatedByName: req.user?.username || 'Unknown User',
@@ -809,7 +810,8 @@ const getMasterEventResults = async (req, res) => {
     eventName: event.name,
     category: event.category,
     criteria: criteriaLabels,
-    finalized: Boolean(gatekeeper?.unlocked),
+    // Only a real finalization stamps the PDFs; enough judges in is not the same thing.
+    finalized: event.eventStatus === 'finalized',
     requiredTalliers: event.requiredTalliers,
     completedTalliers: Number(gatekeeper?.currentTallies || 0),
     generatedByName: req.user?.username || 'Unknown User',

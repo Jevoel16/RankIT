@@ -5,6 +5,7 @@ const User = require('../models/User');
 const Audit = require('../models/Audit');
 const CommunityAccess = require('../models/CommunityAccess');
 const { calculateOverallRankings, calculateCategoryRankings } = require('./rankingController');
+const { changeEventStatus } = require('./eventController');
 
 const COMMUNITY_ACCESS_KEY = 'public-rankings';
 
@@ -175,17 +176,13 @@ const updateEventCommunityAccess = async (req, res) => {
     event.communityVisible = Boolean(req.body.communityVisible);
   }
 
-  if (Object.prototype.hasOwnProperty.call(req.body, 'eventStatus')) {
-    const nextStatus = String(req.body.eventStatus || '')
-      .trim()
-      .toLowerCase();
-    if (!['live', 'finalized', 'scheduled'].includes(nextStatus)) {
-      return res.status(400).json({ message: 'eventStatus must be live, finalized, or scheduled.' });
-    }
-    event.eventStatus = nextStatus;
+  // Status changes use the same lifecycle as PATCH /events/:id/status (finalize freezes results).
+  const nextStatus = req.body.eventStatus;
+  if (nextStatus && nextStatus !== event.eventStatus) {
+    await changeEventStatus(event, nextStatus, req.user?._id);
+  } else {
+    await event.save();
   }
-
-  await event.save();
 
   await writeAudit({
     action: 'COMMUNITY_EVENT_ACCESS_UPDATED',

@@ -142,7 +142,9 @@ export function CommunityAccessPanel() {
     try {
       const result = await updateCommunityEventAccess(eventId, updates);
       setEvents((prev) => prev.map((item) => (item._id === eventId ? { ...item, ...result?.event } : item)));
-      toast.success('Event visibility updated.');
+      if (!('eventStatus' in updates)) toast.success('Event visibility updated.');
+      else if (updates.eventStatus === 'finalized') toast.success('Event ended. Final standings are locked in.');
+      else toast.success('Event reopened for scoring.');
     } catch (error) {
       toast.error(error.message);
     } finally {

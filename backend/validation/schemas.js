@@ -22,8 +22,7 @@ const eventFields = {
   setCount: z.number().int().min(0).max(50).nullable().optional(),
   criteria: z.array(criterion).max(50).optional(),
   requiredTalliers: z.number().int().min(1).max(50).optional(),
-  status: z.enum(['locked', 'unlocked']).optional(),
-  eventStatus: z.enum(['scheduled', 'live', 'finalized']).optional(),
+  // eventStatus is not here: it only changes through the status endpoints and the lifecycle table.
   communityVisible: z.boolean().optional(),
   tabulatorId: nullableObjectId.optional(),
   assignedTallierIds: z.array(objectId).max(50).optional()

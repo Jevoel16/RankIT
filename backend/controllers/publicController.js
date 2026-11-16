@@ -9,16 +9,8 @@ const COMMUNITY_ACCESS_KEY = 'public-rankings';
 
 const getOrCreateCommunityAccess = () => CommunityAccess.getSingleton(COMMUNITY_ACCESS_KEY);
 
-const isEventLiveForCommunity = (event) => {
-  const eventStatus = String(event?.eventStatus || '').toLowerCase();
-  const gateStatus = String(event?.status || '').toLowerCase();
-
-  if (eventStatus === 'live') return true;
-  if (eventStatus === 'finalized') return false;
-
-  // Backward compatibility for legacy events still relying on locked/unlocked state.
-  return gateStatus === 'locked';
-};
+// Anything not finalized is still being scored, so the public page shows it as in progress.
+const isEventLiveForCommunity = (event) => event?.eventStatus !== 'finalized';
 
 const getPublicLeaderboard = async (req, res) => {
   const requestedCategory = String(req.query.category || '').trim();

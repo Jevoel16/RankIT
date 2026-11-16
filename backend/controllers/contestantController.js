@@ -34,6 +34,9 @@ const createContestant = async (req, res) => {
     if (!event) {
       return res.status(404).json({ message: 'Event not found.' });
     }
+    if (event.eventStatus === 'finalized') {
+      return res.status(409).json({ message: 'This event has ended. Reopen it before adding contestants.' });
+    }
 
     const contestant = await Contestant.create({
       name: String(name).trim(),
@@ -107,6 +110,9 @@ const bulkCreateContestants = async (req, res) => {
     const event = await Event.findById(eventId);
     if (!event) {
       return res.status(404).json({ message: 'Event not found.' });
+    }
+    if (event.eventStatus === 'finalized') {
+      return res.status(409).json({ message: 'This event has ended. Reopen it before adding contestants.' });
     }
 
     const sanitized = contestants

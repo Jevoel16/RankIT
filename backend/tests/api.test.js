@@ -424,4 +424,70 @@ describe('events, scores and deductions', () => {
     expect(res.status).toBe(200);
     expect(res.body).toHaveProperty('leaderboard');
   });
+
+  it('ignores eventStatus on create and update', async () => {
+    const res = await admin.post('/api/events').send({
+      name: 'Sneaky Finals',
+      category: 'Special Events Category',
+      scoringMode: 'criteria',
+      requiredTalliers: 2,
+      criteria: [{ label: 'Talent', weight: 100, maxScore: 50 }],
+      eventStatus: 'finalized'
+    });
+    expect(res.status).toBe(201);
+    expect((res.body.event || res.body).eventStatus).toBe('scheduled');
+  });
+
+  it('reopening a finalized event clears its frozen results', async () => {
+    const res = await admin.patch(`/api/events/${eventId}/status`).send({ eventStatus: 'live' });
+    expect(res.status).toBe(200);
+    expect(res.body.event).toMatchObject({ eventStatus: 'live', finalizedAt: null, finalResults: [] });
+  });
+
+  it('ending an event from settings freezes results like the status endpoint', async () => {
+    const res = await admin.patch(`/api/admin/community-access/events/${eventId}`).send({ eventStatus: 'finalized' });
+    expect(res.status).toBe(200);
+    const Event = require('../models/Event');
+    const saved = await Event.findById(eventId);
+    expect(saved.eventStatus).toBe('finalized');
+    expect(saved.finalizedAt).not.toBeNull();
+    expect(saved.finalResults).toHaveLength(1);
+  });
+
+  it('rejects moves the lifecycle does not allow', async () => {
+    const res = await admin.patch(`/api/events/${eventId}/status`).send({ eventStatus: 'scheduled' });
+    expect(res.status).toBe(409);
+  });
+
+  it('locks setup and contestants once an event has ended', async () => {
+    const edit = await admin.put(`/api/events/${eventId}`).send({ name: 'Renamed' });
+    expect(edit.status).toBe(409);
+    const add = await admin.post('/api/contestants').send({ name: 'Late Entry', eventId, contestantNumber: 9 });
+    expect(add.status).toBe(409);
+  });
+
+  it('marks the master report finalized only after a real finalization', async () => {
+    const tab = await loginAs(app, users.tabulator);
+    const report = await tab.get(`/api/scores/master/${eventId}`);
+    expect(report.status).toBe(200);
+    expect(report.body.finalized).toBe(true);
+
+    await admin.patch(`/api/events/${eventId}/status`).send({ eventStatus: 'live' });
+    const reopened = await tab.get(`/api/scores/master/${eventId}`);
+    expect(reopened.body.finalized).toBe(false);
+  });
+
+  it("won't end an event before every judge's scores are in", async () => {
+    const created = await admin.post('/api/events').send({
+      name: 'Two Judge Event',
+      category: 'Special Events Category',
+      scoringMode: 'criteria',
+      requiredTalliers: 2,
+      criteria: [{ label: 'Poise', weight: 100, maxScore: 50 }]
+    });
+    const id = (created.body.event || created.body)._id;
+    const res = await admin.patch(`/api/events/${id}/status`).send({ eventStatus: 'finalized' });
+    expect(res.status).toBe(400);
+    expect(res.body.message).toMatch(/0 of 2 judges/);
+  });
 });
