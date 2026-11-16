@@ -116,8 +116,7 @@ async function seedEvents() {
       status: 'locked',
       eventStatus: 'live',
       communityVisible: true,
-      tabulatorId: assignedTabulator?._id || null,
-      assignedTallierIds: []
+      tabulatorId: assignedTabulator?._id || null
     });
 
     const contestants = (blueprint.contestantNames || []).map((name, rowIndex) => ({

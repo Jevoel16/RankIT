@@ -166,14 +166,8 @@ Same shape as the staff overall rankings. `403` while hidden.
 ### `GET /api/assignments/users?role=tabulator`
 Admin or tabulator. `200 [{ "_id": "6650…", "username": "al", "role": "tabulator" }]`
 
-### `GET /api/assignments/tabulator/dashboard`
-Tabulator. `200 [{ "_id": "6650…", "name": "Ms. Intrams", "category": "…", "totalAssignedTalliers": 0, "activeTalliers": 0 }]`
-
 ### `PUT /api/assignments/events/:eventId/tabulator`
 Admin. Request `{ "tabulatorId": "6650…" }` (or `null`). `200` with the event.
-
-### `PUT /api/assignments/events/:eventId/talliers`
-Legacy tallier assignment, kept for API compatibility. Request `{ "assignedTallierIds": [] }`. `200` with the event.
 
 ## Admin
 

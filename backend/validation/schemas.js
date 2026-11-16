@@ -24,8 +24,7 @@ const eventFields = {
   requiredTalliers: z.number().int().min(1).max(50).optional(),
   // eventStatus is not here: it only changes through the status endpoints and the lifecycle table.
   communityVisible: z.boolean().optional(),
-  tabulatorId: nullableObjectId.optional(),
-  assignedTallierIds: z.array(objectId).max(50).optional()
+  tabulatorId: nullableObjectId.optional()
 };
 
 // Score payloads vary by event type (criteria, sets, sports pairs); keep item shapes loose
@@ -91,7 +90,6 @@ module.exports = {
   }),
 
   assignTabulator: z.object({ tabulatorId: nullableObjectId }),
-  assignTalliers: z.object({ assignedTallierIds: z.array(objectId).max(50) }),
 
   communityAccess: z.object({
     categoryRankingsEnabled: z.boolean().optional(),

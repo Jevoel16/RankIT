@@ -38,12 +38,7 @@ const writeAudit = async ({ action, actorId, eventId, entityType, entityId, meta
   }
 };
 
-const normalizeObjectIdList = (items) => {
-  if (!Array.isArray(items)) return [];
-  return [...new Set(items.filter(Boolean).map((id) => id.toString()))];
-};
-
-const validateAssignments = async ({ tabulatorId, assignedTallierIds }) => {
+const validateAssignments = async ({ tabulatorId }) => {
   if (tabulatorId) {
     const tabulator = await User.findOne({
       _id: tabulatorId,
@@ -53,18 +48,6 @@ const validateAssignments = async ({ tabulatorId, assignedTallierIds }) => {
 
     if (!tabulator) {
       throw new Error('Assigned tabulator must be an approved tabulator user.');
-    }
-  }
-
-  if (assignedTallierIds && assignedTallierIds.length > 0) {
-    const tallierCount = await User.countDocuments({
-      _id: { $in: assignedTallierIds },
-      role: 'tallier',
-      disabled: { $ne: true }
-    });
-
-    if (tallierCount !== assignedTallierIds.length) {
-      throw new Error('All assigned talliers must be approved tallier users.');
     }
   }
 };
@@ -102,7 +85,6 @@ const getEvents = async (req, res) => {
   const { limit, skip } = listLimit(req.query);
   const events = await Event.find(query)
     .populate('tabulatorId', 'username role')
-    .populate('assignedTallierIds', 'username role')
     .sort({ createdAt: -1 })
     .skip(skip)
     .limit(limit);
@@ -120,15 +102,11 @@ const getEvent = async (req, res) => {
 
 const createEvent = async (req, res) => {
   try {
-    const normalizedTallierIds = normalizeObjectIdList(req.body.assignedTallierIds);
     const scoringMode = normalizeScoringMode(req.body.scoringMode);
     const eventName = String(req.body.name || '').trim();
     const requestedSetCount = Number(req.body.setCount || 0);
 
-    await validateAssignments({
-      tabulatorId: req.body.tabulatorId,
-      assignedTallierIds: normalizedTallierIds
-    });
+    await validateAssignments({ tabulatorId: req.body.tabulatorId });
 
     const generatedCriteria =
       scoringMode === 'sets'
@@ -152,8 +130,7 @@ const createEvent = async (req, res) => {
       sportName: '',
       setCount: scoringMode === 'sets' ? requestedSetCount || generatedCriteria.length : null,
       criteria: generatedCriteria,
-      tabulatorId: req.body.tabulatorId || null,
-      assignedTallierIds: normalizedTallierIds
+      tabulatorId: req.body.tabulatorId || null
     };
 
     if (!payload.name || !String(payload.name).trim()) {
@@ -199,17 +176,6 @@ const createEvent = async (req, res) => {
         entityType: 'event',
         entityId: event._id,
         metadata: { tabulatorId: event.tabulatorId }
-      });
-    }
-
-    if (Array.isArray(event.assignedTallierIds) && event.assignedTallierIds.length > 0) {
-      await writeAudit({
-        action: 'EVENT_TALLIER_ASSIGNED',
-        actorId: req.user._id,
-        eventId: event._id,
-        entityType: 'event',
-        entityId: event._id,
-        metadata: { assignedTallierIds: event.assignedTallierIds }
       });
     }
 
@@ -273,14 +239,8 @@ const updateEvent = async (req, res) => {
     const nextTabulatorId = Object.prototype.hasOwnProperty.call(req.body, 'tabulatorId')
       ? req.body.tabulatorId || null
       : existing.tabulatorId;
-    const nextAssignedTallierIds = Object.prototype.hasOwnProperty.call(req.body, 'assignedTallierIds')
-      ? normalizeObjectIdList(req.body.assignedTallierIds)
-      : normalizeObjectIdList(existing.assignedTallierIds || []);
 
-    await validateAssignments({
-      tabulatorId: nextTabulatorId,
-      assignedTallierIds: nextAssignedTallierIds
-    });
+    await validateAssignments({ tabulatorId: nextTabulatorId });
 
     Object.assign(existing, req.body);
     existing.scoringMode = nextScoringMode;
@@ -288,7 +248,6 @@ const updateEvent = async (req, res) => {
     existing.setCount = nextScoringMode === 'sets' ? nextSetCount || nextCriteria.length || 5 : null;
     existing.criteria = nextCriteria;
     existing.tabulatorId = nextTabulatorId;
-    existing.assignedTallierIds = nextAssignedTallierIds;
     const updated = await existing.save();
 
     await writeAudit({
@@ -308,17 +267,6 @@ const updateEvent = async (req, res) => {
         entityType: 'event',
         entityId: updated._id,
         metadata: { tabulatorId: updated.tabulatorId }
-      });
-    }
-
-    if (Object.prototype.hasOwnProperty.call(req.body, 'assignedTallierIds')) {
-      await writeAudit({
-        action: 'EVENT_TALLIER_ASSIGNED',
-        actorId: req.user._id,
-        eventId: updated._id,
-        entityType: 'event',
-        entityId: updated._id,
-        metadata: { assignedTallierIds: updated.assignedTallierIds }
       });
     }
 

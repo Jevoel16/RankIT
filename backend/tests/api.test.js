@@ -427,6 +427,14 @@ describe('events, scores and deductions', () => {
     expect(res.body).toHaveProperty('leaderboard');
   });
 
+  it('has no tallier assignment routes', async () => {
+    expect(
+      (await admin.put(`/api/assignments/events/${eventId}/talliers`).send({ assignedTallierIds: [] })).status
+    ).toBe(404);
+    expect((await admin.get('/api/assignments/tabulator/dashboard')).status).toBe(404);
+    expect((await admin.get('/api/assignments/users?role=tallier')).status).toBe(400);
+  });
+
   it('ignores eventStatus on create and update', async () => {
     const res = await admin.post('/api/events').send({
       name: 'Sneaky Finals',

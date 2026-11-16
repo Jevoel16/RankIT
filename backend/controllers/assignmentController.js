@@ -1,4 +1,3 @@
-const mongoose = require('mongoose');
 const Event = require('../models/Event');
 const User = require('../models/User');
 const Audit = require('../models/Audit');
@@ -12,15 +11,10 @@ const writeAudit = async ({ action, actorId, eventId, entityType, entityId, meta
   }
 };
 
-const toUniqueIds = (items) => {
-  if (!Array.isArray(items)) return [];
-  return [...new Set(items.filter(Boolean).map((id) => id.toString()))];
-};
-
 const getApprovedUsersByRole = async (req, res) => {
   const role = String(req.query.role || '').trim();
-  if (!['tabulator', 'tallier'].includes(role)) {
-    return res.status(400).json({ message: 'role query must be tabulator or tallier.' });
+  if (role !== 'tabulator') {
+    return res.status(400).json({ message: 'role query must be tabulator.' });
   }
 
   const users = await User.find({
@@ -77,114 +71,7 @@ const assignTabulatorToEvent = async (req, res) => {
   }
 };
 
-const assignTalliersToEvent = async (req, res) => {
-  try {
-    const { eventId } = req.params;
-    const tallierIds = toUniqueIds(req.body.assignedTallierIds);
-
-    if (!Array.isArray(req.body.assignedTallierIds)) {
-      return res.status(400).json({ message: 'assignedTallierIds array is required.' });
-    }
-
-    const event = await Event.findById(eventId);
-    if (!event) {
-      return res.status(404).json({ message: 'Event not found.' });
-    }
-
-    if (!event.tabulatorId || event.tabulatorId.toString() !== req.user._id.toString()) {
-      return res.status(403).json({ message: 'Forbidden: you are not assigned as this event tabulator.' });
-    }
-
-    if (tallierIds.length > 0) {
-      const validTallierCount = await User.countDocuments({
-        _id: { $in: tallierIds },
-        role: 'tallier',
-        disabled: { $ne: true }
-      });
-
-      if (validTallierCount !== tallierIds.length) {
-        return res.status(400).json({ message: 'All assigned IDs must be approved tallier users.' });
-      }
-    }
-
-    event.assignedTallierIds = tallierIds;
-    await event.save();
-
-    await writeAudit({
-      action: 'EVENT_TALLIER_ASSIGNED',
-      actorId: req.user._id,
-      eventId: event._id,
-      entityType: 'event',
-      entityId: event._id,
-      metadata: {
-        eventName: event.name,
-        assignedTallierIds: tallierIds
-      }
-    });
-
-    const populated = await Event.findById(event._id)
-      .populate('tabulatorId', 'username role')
-      .populate('assignedTallierIds', 'username role');
-
-    return res.json(populated);
-  } catch (error) {
-    return sendClientError(res, error);
-  }
-};
-
-const getTabulatorEventAssignmentSummary = async (req, res) => {
-  const tabulatorId = req.user._id;
-
-  const pipeline = [
-    {
-      $match: {
-        tabulatorId: new mongoose.Types.ObjectId(tabulatorId)
-      }
-    },
-    {
-      $lookup: {
-        from: 'scoresheets',
-        let: { eventId: '$_id' },
-        pipeline: [{ $match: { $expr: { $eq: ['$eventId', '$$eventId'] } } }, { $group: { _id: '$tallierId' } }],
-        as: 'activeTallierDocs'
-      }
-    },
-    {
-      $project: {
-        _id: 1,
-        name: 1,
-        category: 1,
-        createdAt: 1,
-        assignedTallierIds: 1,
-        totalAssignedTalliers: { $size: { $ifNull: ['$assignedTallierIds', []] } },
-        activeTallierIds: '$activeTallierDocs._id'
-      }
-    },
-    {
-      $project: {
-        _id: 1,
-        name: 1,
-        category: 1,
-        createdAt: 1,
-        totalAssignedTalliers: 1,
-        activeTalliers: {
-          $size: {
-            $setIntersection: [{ $ifNull: ['$assignedTallierIds', []] }, { $ifNull: ['$activeTallierIds', []] }]
-          }
-        }
-      }
-    },
-    { $sort: { createdAt: -1 } }
-  ];
-
-  const summary = await Event.aggregate(pipeline);
-
-  return res.json(summary);
-};
-
 module.exports = {
   getApprovedUsersByRole,
-  assignTabulatorToEvent,
-  assignTalliersToEvent,
-  getTabulatorEventAssignmentSummary
+  assignTabulatorToEvent
 };

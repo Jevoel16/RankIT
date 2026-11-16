@@ -95,7 +95,7 @@ const authorizeEventAssignment = ({
         return res.status(400).json({ message: 'eventId is required for assignment validation.' });
       }
 
-      const event = await Event.findById(eventId).select('tabulatorId assignedTallierIds');
+      const event = await Event.findById(eventId).select('tabulatorId');
       if (!event) {
         return res.status(404).json({ message: 'Event not found.' });
       }
