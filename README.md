@@ -77,7 +77,7 @@ RankIT runs the scoring side of school competitions: admins set up events and cr
 | Layer | Tools |
 |---|---|
 | Frontend | React 19.3.1, React Router 6.30.6, Vite 6.4.5, @react-pdf/renderer 4.9.0, qrcode 1.5.4 |
-| Backend | Node.js 22.14.0, Express 5.2.1, Mongoose 9.12.0, Zod 4.6.7, Helmet 8.3.0 |
+| Backend | Node.js 26.13.1, Express 5.2.1, Mongoose 9.12.0, Zod 4.6.7, Helmet 8.3.0 |
 | Database | MongoDB (Atlas in production) |
 | Testing | Vitest 4.1.12, Supertest, mongodb-memory-server |
 | Hosting | Vercel (one project: static app + API function), MongoDB Atlas |
@@ -88,7 +88,7 @@ RankIT runs the scoring side of school competitions: admins set up events and cr
 
 ## Getting Started
 
-Prerequisites: Node.js 22+, and MongoDB running locally (or an Atlas URI).
+Prerequisites: Node.js 26+, and MongoDB running locally (or an Atlas URI).
 
 ```bash
 cp backend/.env.example backend/.env           # then set JWT_SECRET

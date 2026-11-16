@@ -9,6 +9,6 @@
     "build": "npm run build --prefix frontend-react"
   },
   "engines": {
-    "node": "22.x"
+    "node": "26.x"
   }
 }
