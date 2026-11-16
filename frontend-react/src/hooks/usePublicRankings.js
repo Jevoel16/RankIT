@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useReducer, useRef, useState } from 'react';
+import { ASYNC_STATUS, asyncReducer, asyncView, IDLE_STATE } from '../lib/asyncState';
 import { fetchPublicCategoryRankings, fetchPublicLeaderboard, fetchPublicOverallLeaderboard } from '../api';
 
-// Polls a public endpoint while the tab is visible. `key` changes restart polling.
+// Polls a public endpoint while the tab is visible. `key` changes restart polling with empty data;
+// ticks refresh in place, and responses for an old key are dropped by the reducer.
 function usePolling(load, key, intervalMs) {
-  const [state, setState] = useState({ data: null, error: '', loading: true });
+  const [state, dispatch] = useReducer(asyncReducer, IDLE_STATE);
   const loadRef = useRef(load);
   loadRef.current = load;
 
@@ -14,15 +16,15 @@ function usePolling(load, key, intervalMs) {
     const load = async () => {
       try {
         const data = await loadRef.current();
-        if (active) setState({ data, error: '', loading: false });
+        if (active) dispatch({ type: 'resolve', key, data });
       } catch (error) {
-        if (active) setState((prev) => ({ ...prev, error: error.message, loading: false }));
+        if (active) dispatch({ type: 'reject', key, error: error.message });
       }
     };
     // Refreshes pause while the tab is hidden and catch up when it is shown again.
     const tick = () => document.visibilityState !== 'hidden' && load();
 
-    setState((prev) => ({ ...prev, loading: true }));
+    dispatch({ type: 'start', key });
     load();
     if (intervalMs) timer = setInterval(tick, intervalMs);
     document.addEventListener('visibilitychange', tick);
@@ -33,7 +35,8 @@ function usePolling(load, key, intervalMs) {
     };
   }, [key, intervalMs]);
 
-  return state;
+  const { data, error, loading } = asyncView(state, null);
+  return { data, error, loading: loading || state.status === ASYNC_STATUS.IDLE };
 }
 
 export function useEventLeaderboard({ category = '', eventId = '' }, intervalMs = 10000) {

@@ -1,25 +1,24 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useReducer } from 'react';
 import { fetchEvents } from '../api';
+import { ASYNC_STATUS, asyncReducer, asyncView, IDLE_STATE } from '../lib/asyncState';
+
+const KEY = 'events';
 
 // Loads the events the signed-in user may see; `reload` refreshes after edits.
 export default function useEvents({ onError } = {}) {
-  const [events, setEvents] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [state, dispatch] = useReducer(asyncReducer, IDLE_STATE);
 
   const reload = useCallback(async () => {
-    setLoading(true);
-    setError('');
+    dispatch({ type: 'start', key: KEY });
     try {
       const data = await fetchEvents();
-      setEvents(Array.isArray(data) ? data : []);
-      return data;
+      const events = Array.isArray(data) ? data : [];
+      dispatch({ type: 'resolve', key: KEY, data: events });
+      return events;
     } catch (err) {
-      setError(err.message);
+      dispatch({ type: 'reject', key: KEY, error: err.message });
       onError?.(err.message);
       return [];
-    } finally {
-      setLoading(false);
     }
     // onError is a toast callback; identity changes must not refetch.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -29,5 +28,7 @@ export default function useEvents({ onError } = {}) {
     reload();
   }, [reload]);
 
-  return { events, loading, error, reload };
+  const view = asyncView(state, []);
+  // Before the first request starts, the list is still loading, not empty.
+  return { events: view.data, loading: view.loading || state.status === ASYNC_STATUS.IDLE, error: view.error, reload };
 }
