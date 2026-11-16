@@ -1,0 +1,48 @@
+# Decisions
+
+Short notes on choices that aren't obvious from the code. Newest at the bottom.
+
+## Accounts only through Google or GitHub
+- **Problem:** schools hand out shared logins, and a sign-up form invites spam accounts.
+- **Options:** open sign-up with email verification; admin-created accounts; OAuth only.
+- **Choice:** OAuth only, then the person sets a password and waits for an admin to assign a role.
+- **Trade-off:** someone without a Google or GitHub account can't join. There's also no email to send, so no SMTP setup or verification flow.
+
+## No demo account
+- **Problem:** the hireability checklist asks for a seeded demo login on the sign-in page.
+- **Options:** a read-only viewer role on production; a seeded demo database; skip it.
+- **Choice:** skip it. The public leaderboard (`/`) and the projector view (`/display`) show the product without signing in, and the README has screenshots of every console.
+- **Trade-off:** a reviewer can't click through the admin console themselves. A viewer role would need server-side write blocking on every route, and seeders never run against production.
+
+## MongoDB on Atlas
+- **Problem:** scores, criteria and sports brackets have different shapes per event type.
+- **Options:** MySQL with JSON columns; MongoDB.
+- **Choice:** MongoDB with Mongoose, hosted on Atlas.
+- **Trade-off:** rankings are aggregation pipelines instead of SQL, and there are no foreign keys, so the app checks that contestants belong to the event.
+
+## Controllers are the service layer
+- **Problem:** my usual structure is routes → services → data layer.
+- **Options:** add a `services/` folder; keep logic in controllers.
+- **Choice:** routes stay thin (auth, validation, then one controller call) and controllers hold the logic. A separate layer would mostly forward calls.
+- **Trade-off:** shared logic, like `changeEventStatus`, is exported from a controller. If a controller grows past one job, it gets split then.
+
+## One Vercel project for the app and the API
+- **Problem:** separate frontend and API deploys need CORS and cross-site cookies.
+- **Choice:** the root `vercel.json` builds the SPA and serves Express from `api/index.js` on the same domain.
+- **Trade-off:** the API runs as one serverless function with cold starts, and in-memory rate limits apply per instance.
+
+## Sign-out ends every session
+- **Problem:** clearing the cookie on sign-out leaves a copied token valid until it expires.
+- **Options:** a token denylist in the database; bump the user's `tokenVersion`.
+- **Choice:** bump `tokenVersion`, which the auth middleware already checks for password and role changes.
+- **Trade-off:** signing out on one device signs you out everywhere. Staff usually use one device per event, so that's acceptable.
+
+## Ending an event needs every judge
+- **Problem:** the settings panel could mark an event ended without computing final results, and the PDFs called events "finalized" once enough judges were in.
+- **Choice:** one transition table for `eventStatus`; ending always freezes results and needs every required judge's scores. See [state-machines.md](state-machines.md#event-lifecycle).
+- **Trade-off:** an admin who is missing a judge must lower "required judges" before ending the event.
+
+## No footer on the projector view
+- **Problem:** every page gets the standard footer, but `/display` runs full screen on a projector.
+- **Choice:** `/display` has no footer. Every page in the normal app shell has it.
+- **Trade-off:** the credit isn't on the projector screen. It's on the public page the QR code points to.
