@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { fetchContestants, fetchEventScores, fileContestantGrievance } from '../../api';
+import { useMemo, useState } from 'react';
+import { fileContestantGrievance } from '../../api';
 import ConsoleLayout from '../../components/ConsoleLayout';
 import MasterReportPreviewModal from '../../components/MasterReportPreviewModal';
 import { Button, DataTable, EmptyState, ErrorState, FormField, Modal, Skeleton, useToast } from '../../components/ui';
 import { useAuth } from '../../hooks/useAuth';
 import useEvents from '../../hooks/useEvents';
+import useEventScores from '../../hooks/useEventScores';
 import useMasterReport from '../../hooks/useMasterReport';
 import usePersistentState from '../../hooks/usePersistentState';
 import usePageTitle from '../../hooks/usePageTitle';
@@ -80,29 +81,17 @@ export default function GrievancePage() {
   const events = useMemo(() => allEvents.filter((event) => event.category === SPECIAL_CATEGORY), [allEvents]);
   const [storedEventId, setEventId] = usePersistentState(`rankit_ui_grievance_event_${user?.id || 'anon'}`, '');
   const eventId = events.some((event) => event._id === storedEventId) ? storedEventId : events[0]?._id || '';
-  const [rankings, setRankings] = useState([]);
-  const [contestants, setContestants] = useState([]);
+  const {
+    rankings,
+    contestants,
+    loading: scoresLoading,
+    error: scoresError,
+    reload: load
+  } = useEventScores(eventId, {
+    onError: toast.error
+  });
   const [target, setTarget] = useState(null);
-  const [scoresState, setScoresState] = useState({ loading: false, error: '' });
   const report = useMasterReport();
-
-  const load = useCallback(async () => {
-    if (!eventId) return;
-    setScoresState({ loading: true, error: '' });
-    try {
-      const [scores, people] = await Promise.all([fetchEventScores(eventId), fetchContestants(eventId)]);
-      setRankings(scores?.rankings || []);
-      setContestants(people || []);
-      setScoresState({ loading: false, error: '' });
-    } catch (error) {
-      setScoresState({ loading: false, error: error.message });
-      toast.error(error.message);
-    }
-  }, [eventId, toast]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
 
   const nameOf = (row) =>
     row.contestantName || contestants.find((item) => item._id === row.contestantId)?.name || 'Contestant';
@@ -150,8 +139,8 @@ export default function GrievancePage() {
                   rows={rankings}
                   rowKey={(row) => row.contestantId}
                   pageSize={15}
-                  loading={scoresState.loading}
-                  error={scoresState.error}
+                  loading={scoresLoading}
+                  error={scoresError}
                   onRetry={load}
                   emptyTitle="No scores yet"
                   emptyMessage="Standings appear once the tabulator records scores."
