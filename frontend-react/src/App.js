@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import './styles/tokens.css';
 import './styles/base.css';
@@ -8,14 +9,19 @@ import AppShell from './components/AppShell.jsx';
 import ProtectedRouter from './components/ProtectedRouter.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import SetupPasswordPage from './pages/SetupPasswordPage.jsx';
-import TabulatorPage from './pages/tabulator/TabulatorPage.jsx';
-import AdminPage from './pages/admin/AdminPage.jsx';
-import SuperadminPage from './pages/superadmin/SuperadminPage.jsx';
 import CommunityHome from './pages/CommunityHome.jsx';
-import GrievancePage from './pages/grievance/GrievancePage.jsx';
-import DisplayPage from './pages/DisplayPage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
+import { Skeleton } from './components/ui';
+
+// Staff consoles and the projector view carry the PDF and QR libraries; the public page doesn't need them.
+const TabulatorPage = lazy(() => import('./pages/tabulator/TabulatorPage.jsx'));
+const AdminPage = lazy(() => import('./pages/admin/AdminPage.jsx'));
+const SuperadminPage = lazy(() => import('./pages/superadmin/SuperadminPage.jsx'));
+const GrievancePage = lazy(() => import('./pages/grievance/GrievancePage.jsx'));
+const DisplayPage = lazy(() => import('./pages/DisplayPage.jsx'));
+
+const pageFallback = <Skeleton lines={6} />;
 
 function App() {
   return (
@@ -25,14 +31,18 @@ function App() {
         path="/display/:eventId?"
         element={
           <ErrorBoundary>
-            <DisplayPage />
+            <Suspense fallback={pageFallback}>
+              <DisplayPage />
+            </Suspense>
           </ErrorBoundary>
         }
       />
       <Route
         element={
           <AppShell>
-            <Outlet />
+            <Suspense fallback={pageFallback}>
+              <Outlet />
+            </Suspense>
           </AppShell>
         }
       >

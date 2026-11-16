@@ -200,9 +200,8 @@ const getPublicLeaderboard = async (req, res) => {
     }
   }
 
-  // Use final results if event is finalized, otherwise use live leaderboard
-  // Finalized events show their saved official results; events marked ended without a
-  // finalize step have none, so they keep the computed standings.
+  // Finalized events show the results frozen at finalization; older ones finalized before
+  // that rule may have none, so they fall back to the computed standings.
   const finalResults = (event.finalResults || []).map((row) => ({
     contestantId: row.contestantId,
     contestantNumber: row.contestantNumber,
