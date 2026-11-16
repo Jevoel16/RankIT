@@ -8,7 +8,7 @@ import usePageTitle from '../hooks/usePageTitle';
 
 export default function LoginPage() {
   usePageTitle('Sign in');
-  const { login, isAuthenticated, user } = useAuth();
+  const { login, isAuthenticated, sessionChecked, user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
@@ -17,21 +17,26 @@ export default function LoginPage() {
   const oauthPending = searchParams.get('oauth') === 'pending';
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState(oauthError ? oauthErrorMessage(oauthError) : location.state?.notice || '');
-  const [success] = useState(
-    oauthPending
-      ? "You're signed up. An admin will assign your role, then you can sign in."
-      : location.state?.success || ''
-  );
+  // One message at a time: a sign-in error replaces whatever the page opened with.
+  const [notice, setNotice] = useState(() => {
+    if (oauthError) return { tone: 'error', text: oauthErrorMessage(oauthError) };
+    if (location.state?.notice) return { tone: 'error', text: location.state.notice };
+    if (oauthPending) {
+      return { tone: 'success', text: "You're signed up. An admin will assign your role, then you can sign in." };
+    }
+    if (location.state?.success) return { tone: 'success', text: location.state.success };
+    return null;
+  });
   const [loading, setLoading] = useState(false);
 
-  if (isAuthenticated) {
+  // Wait for /users/me: a cached profile may belong to a session that already ended.
+  if (isAuthenticated && sessionChecked) {
     return <Navigate to={homePathForRole(user?.role)} replace />;
   }
 
   const onSubmit = async (event) => {
     event.preventDefault();
-    setError('');
+    setNotice(null);
     setLoading(true);
 
     try {
@@ -40,7 +45,7 @@ export default function LoginPage() {
       const from = location.state?.from;
       navigate(from && from !== '/login' ? from : homePathForRole(payload.user.role), { replace: true });
     } catch (err) {
-      setError(err.message);
+      setNotice({ tone: 'error', text: err.message });
     } finally {
       setLoading(false);
     }
@@ -55,14 +60,12 @@ export default function LoginPage() {
           <p className="muted">New here? Continue with Google or GitHub to create your account.</p>
         </header>
 
-        {error && (
-          <p className="form-message form-message--error" role="alert">
-            {error}
-          </p>
-        )}
-        {success && (
-          <p className="form-message form-message--success" role="status">
-            {success}
+        {notice && (
+          <p
+            className={`form-message form-message--${notice.tone}`}
+            role={notice.tone === 'error' ? 'alert' : 'status'}
+          >
+            {notice.text}
           </p>
         )}
 
