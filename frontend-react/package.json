@@ -21,15 +21,18 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.14.0",
     "jsdom": "^26.1.0",
+    "prettier": "^3.10.1",
     "vite": "^6.4.0",
     "vitest": "^4.1.12"
   },
   "scripts": {
+    "dev": "vite",
     "start": "vite",
     "build": "vite build",
     "test": "vitest run",
     "preview": "vite preview",
     "lint": "eslint .",
+    "format": "prettier --write . --ignore-path ../.prettierignore",
     "test:watch": "vitest"
   },
   "browserslist": {
