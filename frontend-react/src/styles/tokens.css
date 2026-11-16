@@ -1,32 +1,31 @@
-/* Design tokens. Dark is the default; ThemeProvider sets data-theme to the resolved theme
-   (light, dark, or the system preference). Legacy names (--bg, --panel, ...) are kept so
-   existing rules keep working while pages move to the UI kit. */
+/* Design tokens. Colours are light-dark(light, dark) pairs resolved by color-scheme.
+   Legacy names (--bg, --panel, ...) are kept so existing rules keep working. */
 :root {
-  color-scheme: dark;
+  color-scheme: dark light;
 
   /* Color */
-  --bg: #0b1017;
-  --panel: #121a24;
-  --panel-2: #1a2430;
-  --surface-inset: #0d141e;
-  --border: #2a3a4d;
-  --border-subtle: #223144;
-  --text: #f4f7ff;
-  --muted: #9baac0;
-  --accent: #2fd0ff;
-  --on-accent: #06180f;
-  --warn: #f2b94b;
-  --ok: #22c98d;
-  --danger: #ff5f6d;
-  --on-danger: #1a0508;
-  --focus-ring: 0 0 0 3px rgba(47, 208, 255, 0.45);
-  --overlay: rgba(4, 8, 14, 0.72);
+  --bg: light-dark(#f2f6fc, #0b1017);
+  --panel: light-dark(#ffffff, #121a24);
+  --panel-2: light-dark(#f7f9fd, #1a2430);
+  --surface-inset: light-dark(#eef3f9, #0d141e);
+  --border: light-dark(#cbd8ea, #2a3a4d);
+  --border-subtle: light-dark(#d8e3f0, #223144);
+  --text: light-dark(#0f1c2d, #f4f7ff);
+  --muted: light-dark(#51637a, #9baac0);
+  --accent: light-dark(#0e7fd0, #2fd0ff);
+  --on-accent: light-dark(#ffffff, #06180f);
+  --warn: light-dark(#8f5800, #f2b94b);
+  --ok: light-dark(#117a50, #22c98d);
+  --danger: light-dark(#c43544, #ff5f6d);
+  --on-danger: light-dark(#ffffff, #1a0508);
+  --focus-ring: 0 0 0 3px light-dark(rgba(14, 127, 208, 0.35), rgba(47, 208, 255, 0.45));
+  --overlay: light-dark(rgba(15, 28, 45, 0.45), rgba(4, 8, 14, 0.72));
 
   /* Chart series (role donut) */
-  --chart-1: #2fd0ff;
-  --chart-2: #22c98d;
-  --chart-3: #f2b94b;
-  --chart-4: #b48cff;
+  --chart-1: light-dark(#0e7fd0, #2fd0ff);
+  --chart-2: light-dark(#117a50, #22c98d);
+  --chart-3: light-dark(#b26f00, #f2b94b);
+  --chart-4: light-dark(#7a4fd6, #b48cff);
 
   /* Medal colors for podiums and rank badges */
   --gold: #ffd700;
@@ -59,9 +58,9 @@
   --radius-md: 10px;
   --radius-lg: 14px;
   --radius-pill: 999px;
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --shadow-md: 0 8px 20px rgba(0, 0, 0, 0.28);
-  --shadow-lg: 0 18px 44px rgba(0, 0, 0, 0.4);
+  --shadow-sm: 0 1px 2px light-dark(rgba(31, 56, 84, 0.1), rgba(0, 0, 0, 0.3));
+  --shadow-md: 0 8px 20px light-dark(rgba(31, 56, 84, 0.12), rgba(0, 0, 0, 0.28));
+  --shadow-lg: 0 18px 44px light-dark(rgba(31, 56, 84, 0.18), rgba(0, 0, 0, 0.4));
 
   /* Motion and layers */
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -79,33 +78,13 @@
      sm 480px, md 768px, lg 1024px, xl 1280px */
 }
 
+/* System (no data-theme) follows the OS through color-scheme; the picker pins one. */
 :root[data-theme='light'] {
   color-scheme: light;
+}
 
-  --bg: #f2f6fc;
-  --panel: #ffffff;
-  --panel-2: #f7f9fd;
-  --surface-inset: #eef3f9;
-  --border: #cbd8ea;
-  --border-subtle: #d8e3f0;
-  --text: #0f1c2d;
-  --muted: #51637a;
-  --accent: #0e7fd0;
-  --on-accent: #ffffff;
-  --warn: #8f5800;
-  --ok: #117a50;
-  --danger: #c43544;
-  --on-danger: #ffffff;
-  --focus-ring: 0 0 0 3px rgba(14, 127, 208, 0.35);
-  --overlay: rgba(15, 28, 45, 0.45);
-  --chart-1: #0e7fd0;
-  --chart-2: #117a50;
-  --chart-3: #b26f00;
-  --chart-4: #7a4fd6;
-
-  --shadow-sm: 0 1px 2px rgba(31, 56, 84, 0.1);
-  --shadow-md: 0 10px 24px rgba(31, 56, 84, 0.12);
-  --shadow-lg: 0 18px 44px rgba(31, 56, 84, 0.18);
+:root[data-theme='dark'] {
+  color-scheme: dark;
 }
 
 @media (prefers-reduced-motion: reduce) {

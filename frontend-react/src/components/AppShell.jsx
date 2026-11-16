@@ -12,7 +12,7 @@ const isActive = (link, pathname) => {
 };
 
 // App frame: sticky header with role navigation on desktop, a slide-in drawer on phones,
-// the theme switcher, and the footer credit required by the license.
+// the theme switcher, and the site footer (credit required by the license).
 export default function AppShell({ children, bare = false }) {
   const { isAuthenticated, user, logout } = useAuth();
   const { pathname, search } = useLocation();
@@ -131,7 +131,7 @@ export default function AppShell({ children, bare = false }) {
             ) : (
               pathname !== '/login' && (
                 <Link to="/login" className="ui-btn ui-btn--secondary ui-btn--sm">
-                  Staff sign in
+                  Sign in
                 </Link>
               )
             )}
@@ -175,11 +175,11 @@ export default function AppShell({ children, bare = false }) {
         {children}
       </main>
 
-      <footer className="app-footer no-print">
-        RankIT by{' '}
-        <a href="https://github.com/Jevoel16" target="_blank" rel="noopener noreferrer">
-          Sprucetrap
-        </a>
+      <footer className="site-footer no-print">
+        <p>
+          Built by <a href="https://github.com/Jevoel16">Sprucetrap</a>.
+        </p>
+        <a href="https://github.com/Jevoel16/RankIT/blob/main/LICENSE">License</a>
       </footer>
     </div>
   );

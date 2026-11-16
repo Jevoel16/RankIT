@@ -251,54 +251,47 @@ h3 {
   font-size: var(--text-md);
 }
 
-.app-footer {
-  padding: var(--space-4);
-  text-align: center;
-  font-size: var(--text-xs);
-  color: var(--muted);
-}
-
-.app-footer a {
-  color: inherit;
-}
-
 /* ---------- Theme switcher ---------- */
 .theme-switcher {
   display: inline-flex;
-  padding: 2px;
-  gap: 2px;
-  border-radius: var(--radius-pill);
-  background: var(--panel-2);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
 }
 
 .theme-switcher__btn {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 40px;
+  height: 40px;
   padding: 0;
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: 0;
   background: transparent;
   color: var(--muted);
   cursor: pointer;
 }
 
 .theme-switcher__btn svg {
-  width: 16px;
-  height: 16px;
-  fill: currentColor;
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.theme-switcher__btn.is-active {
-  background: var(--panel);
-  color: var(--text);
-  box-shadow: var(--shadow-sm);
+.theme-switcher__btn:first-child {
+  border-radius: calc(var(--radius-md) - 1px) 0 0 calc(var(--radius-md) - 1px);
 }
 
-.theme-switcher__btn.is-active:focus-visible {
-  box-shadow: var(--focus-ring), var(--shadow-sm);
+.theme-switcher__btn:last-child {
+  border-radius: 0 calc(var(--radius-md) - 1px) calc(var(--radius-md) - 1px) 0;
+}
+
+.theme-switcher__btn[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
 }
 
 /* ---------- Buttons ---------- */
