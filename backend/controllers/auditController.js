@@ -1,4 +1,5 @@
 const Audit = require('../models/Audit');
+const { listLimit } = require('../utils/listLimit');
 
 const getAudits = async (req, res) => {
   const filter = {};
@@ -6,7 +7,12 @@ const getAudits = async (req, res) => {
     filter.eventId = req.query.eventId;
   }
 
-  const logs = await Audit.find(filter).populate('actorId', 'username role').sort({ createdAt: -1 });
+  const { limit, skip } = listLimit(req.query, { fallback: 500, max: 1000 });
+  const logs = await Audit.find(filter)
+    .populate('actorId', 'username role')
+    .sort({ createdAt: -1 })
+    .skip(skip)
+    .limit(limit);
 
   return res.json(logs);
 };

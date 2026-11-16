@@ -127,4 +127,10 @@ eventSchema.pre('validate', function (next) {
   }
 });
 
+// Fields the event lists filter or sort on.
+eventSchema.index({ tabulatorId: 1, createdAt: -1 });
+eventSchema.index({ createdAt: -1 });
+eventSchema.index({ category: 1 });
+eventSchema.index({ communityVisible: 1 });
+
 module.exports = mongoose.model('Event', eventSchema);

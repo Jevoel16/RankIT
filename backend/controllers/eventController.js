@@ -3,6 +3,7 @@ const ScoreSheet = require('../models/ScoreSheet');
 const Audit = require('../models/Audit');
 const User = require('../models/User');
 const { sendClientError } = require('../utils/httpErrors');
+const { listLimit } = require('../utils/listLimit');
 
 let attemptedLegacyCategoryIndexDrop = false;
 
@@ -95,14 +96,15 @@ const getEvents = async (req, res) => {
 
   if (role === 'tabulator') {
     query.tabulatorId = userId;
-  } else if (role === 'tallier') {
-    query.assignedTallierIds = userId;
   }
 
+  const { limit, skip } = listLimit(req.query);
   const events = await Event.find(query)
     .populate('tabulatorId', 'username role')
     .populate('assignedTallierIds', 'username role')
-    .sort({ createdAt: -1 });
+    .sort({ createdAt: -1 })
+    .skip(skip)
+    .limit(limit);
   return res.json(events);
 };
 

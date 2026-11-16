@@ -2,6 +2,7 @@ const bcrypt = require('bcryptjs');
 const User = require('../models/User');
 const Audit = require('../models/Audit');
 const { HttpError } = require('../utils/httpErrors');
+const { listLimit } = require('../utils/listLimit');
 
 const PROTECTED_ROLES = ['admin', 'superadmin'];
 
@@ -38,7 +39,11 @@ const findManageable = async (req) => {
 };
 
 const getUsers = async (req, res) => {
-  const users = await User.find({ role: { $ne: 'superadmin' } }).sort({ role: 1, username: 1 });
+  const { limit, skip } = listLimit(req.query);
+  const users = await User.find({ role: { $ne: 'superadmin' } })
+    .sort({ role: 1, username: 1 })
+    .skip(skip)
+    .limit(limit);
   return res.json(users.map(publicUser));
 };
 

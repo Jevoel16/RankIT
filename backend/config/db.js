@@ -1,5 +1,26 @@
 const mongoose = require('mongoose');
 
+// Stop any single query after 10s so one slow query can't hold a function open (Vercel caps at 30s).
+const QUERY_TIMEOUT_MS = 10000;
+const QUERY_OPS = [
+  'find',
+  'findOne',
+  'countDocuments',
+  'findOneAndUpdate',
+  'updateOne',
+  'updateMany',
+  'deleteOne',
+  'deleteMany'
+];
+mongoose.plugin((schema) => {
+  schema.pre(QUERY_OPS, function () {
+    if (this.getOptions().maxTimeMS == null) this.maxTimeMS(QUERY_TIMEOUT_MS);
+  });
+  schema.pre('aggregate', function () {
+    this.options.maxTimeMS ??= QUERY_TIMEOUT_MS;
+  });
+});
+
 // Cache the connection on `global` so warm serverless invocations reuse it
 // instead of opening a new pool per request.
 const cached = global.__rankitMongoose || (global.__rankitMongoose = { conn: null, promise: null });

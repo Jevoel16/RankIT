@@ -31,6 +31,13 @@ describe('health and errors', () => {
     expect(res.body).toEqual({ status: 'ok', database: 'up' });
   });
 
+  it('puts a time limit on every query', async () => {
+    const User = require('../models/User');
+    const query = User.find({});
+    await query;
+    expect(query.getOptions().maxTimeMS).toBe(10000);
+  });
+
   it('returns JSON 404 for unknown API routes', async () => {
     const res = await request(app).get('/api/does-not-exist');
     expect(res.status).toBe(404);
@@ -224,6 +231,13 @@ describe('admin user management', () => {
       const remove = await admin.delete(`/api/users/${target._id}`);
       expect([400, 403]).toContain(remove.status);
     }
+  });
+
+  it('pages the user list', async () => {
+    const admin = await loginAs(app, users.admin);
+    const res = await admin.get('/api/users?limit=1');
+    expect(res.status).toBe(200);
+    expect(res.body).toHaveLength(1);
   });
 
   it('forbids non-admins from managing users', async () => {

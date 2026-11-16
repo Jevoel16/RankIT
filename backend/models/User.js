@@ -51,6 +51,8 @@ for (const provider of ['google', 'github']) {
 const isActive = (user) =>
   Boolean(user) && !user.disabled && Boolean(user.password) && ROLES.includes(user.role) && user.role !== 'pending';
 
+userSchema.index({ role: 1, username: 1 });
+
 const User = mongoose.model('User', userSchema);
 
 module.exports = User;
