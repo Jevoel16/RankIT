@@ -3,6 +3,8 @@
 /* ---------- Base ---------- */
 html {
   -webkit-text-size-adjust: 100%;
+  /* Keeps focused and scrolled-to elements out from under the sticky header (WCAG 2.4.11). */
+  scroll-padding-top: calc(var(--header-height) + var(--space-4));
 }
 
 body {
@@ -18,7 +20,9 @@ h3 {
 }
 
 :focus-visible {
-  outline: none;
+  /* Transparent, not none: forced-colors mode drops the box-shadow but paints the outline. */
+  outline: 2px solid transparent;
+  outline-offset: 2px;
   box-shadow: var(--focus-ring);
 }
 

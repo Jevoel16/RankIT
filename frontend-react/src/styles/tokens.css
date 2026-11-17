@@ -18,7 +18,7 @@
   --ok: light-dark(#117a50, #22c98d);
   --danger: light-dark(#c43544, #ff5f6d);
   --on-danger: light-dark(#ffffff, #1a0508);
-  --focus-ring: 0 0 0 3px light-dark(rgba(14, 127, 208, 0.35), rgba(47, 208, 255, 0.45));
+  --focus-ring: 0 0 0 3px var(--accent);
   --overlay: light-dark(rgba(15, 28, 45, 0.45), rgba(4, 8, 14, 0.72));
 
   /* Chart series (role donut) */
