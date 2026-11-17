@@ -33,5 +33,6 @@ How RankIT covers each item of my security checklist. Paths are under `backend/`
 | 27 | Secret scanning | gitleaks job in `.github/workflows/ci.yml` over the full history. A secret that was ever committed gets rotated, not just deleted. |
 | 28 | Least privilege and minimum data | Stored per user: username, password hash, role, provider ids, Google email or GitHub login. The Atlas user should only have readWrite on the RankIT database. |
 | 29 | This file | Linked from the README. |
+| 30 | Modern Web Guidance `security/` guides | Checked the sign-in and sign-up form guides on 2026-11-17. The sign-in form (`frontend-react/src/pages/LoginPage.jsx`) uses `autocomplete="username"` and `current-password`; password setup uses `new-password` with the username in the form so managers save the pair. Passkeys are not built: accounts already sign in through Google or GitHub. No user HTML is rendered, so the Trusted Types and HTML sanitizing guides don't apply. |
 
 Config is checked at startup (`config/env.js`): the API refuses to start without `MONGODB_URI` and `JWT_SECRET`, and without `APP_URL` in production.
