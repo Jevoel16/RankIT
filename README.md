@@ -64,6 +64,7 @@ RankIT runs the scoring side of school competitions: admins set up events and cr
 - Ending an event freezes the official results; grievance deductions keep their reasons
 - Master report PDFs, an audit trail and analytics for admins
 - System, light and dark themes
+- Targets WCAG 2.2 AA, with an accessibility statement at `/accessibility`
 
 ## Tech Stack
 
