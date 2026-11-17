@@ -177,6 +177,9 @@ export default function AppShell({ children, bare = false }) {
       </main>
 
       <footer className="site-footer no-print">
+        <nav aria-label="About RankIT">
+          <NavLink to="/accessibility">Accessibility</NavLink>
+        </nav>
         <p>
           Built by <a href="https://github.com/Jevoel16">Sprucetrap</a>.
         </p>

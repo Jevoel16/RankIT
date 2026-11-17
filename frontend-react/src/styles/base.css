@@ -164,3 +164,12 @@ code {
   min-height: var(--tap-target);
   color: var(--text);
 }
+
+.site-footer nav a {
+  font-size: var(--text-md);
+}
+
+.site-footer nav a[aria-current='page'] {
+  font-weight: 600;
+  text-decoration-thickness: 2px;
+}

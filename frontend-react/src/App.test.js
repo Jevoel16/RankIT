@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, vi } from 'vitest';
 import App from './App';
@@ -47,4 +47,13 @@ test('an unknown address shows the 404 page with the footer', async () => {
   expect(screen.getByRole('link', { name: 'Back to live rankings' })).toHaveAttribute('href', '/');
   expect(screen.getByRole('link', { name: 'License' })).toBeInTheDocument();
   expect(document.title).toBe('Page not found · RankIT');
+});
+
+test('the footer links the accessibility statement and marks it current on that page', async () => {
+  renderAt('/accessibility');
+
+  expect(await screen.findByRole('heading', { level: 1, name: 'Accessibility' })).toBeInTheDocument();
+  const footerNav = screen.getByRole('navigation', { name: 'About RankIT' });
+  expect(within(footerNav).getByRole('link', { name: 'Accessibility' })).toHaveAttribute('aria-current', 'page');
+  expect(document.title).toBe('Accessibility · RankIT');
 });

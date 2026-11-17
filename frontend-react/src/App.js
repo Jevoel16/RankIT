@@ -11,6 +11,7 @@ import LoginPage from './pages/LoginPage.jsx';
 import SetupPasswordPage from './pages/SetupPasswordPage.jsx';
 import CommunityHome from './pages/CommunityHome.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
+import AccessibilityPage from './pages/AccessibilityPage.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import { Skeleton } from './components/ui';
 
@@ -49,6 +50,7 @@ function App() {
         <Route path="/" element={<CommunityHome />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/setup-password" element={<SetupPasswordPage />} />
+        <Route path="/accessibility" element={<AccessibilityPage />} />
         <Route
           path="/tabulator"
           element={
