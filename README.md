@@ -6,7 +6,7 @@
   <p>Live, role-based tabulation and rankings for school events.</p>
 
 [![CI](https://img.shields.io/github/actions/workflow/status/Jevoel16/RankIT/ci.yml?branch=main&label=CI&style=flat)](https://github.com/Jevoel16/RankIT/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/badge/version-3.0.11-blue?style=flat)](package.json)
+[![Version](https://img.shields.io/badge/version-3.1.0-blue?style=flat)](package.json)
 [![Platform](https://img.shields.io/badge/platform-web-informational?style=flat)](#getting-started)
 [![React](https://img.shields.io/badge/React-19-informational?style=flat)](#tech-stack)
 
