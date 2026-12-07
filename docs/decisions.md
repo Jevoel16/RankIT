@@ -52,3 +52,8 @@ Short notes on choices that aren't obvious from the code. Newest at the bottom.
 - **Options:** weight scores when rankings are read; store the weighted total on each sheet.
 - **Choice:** each sheet stores `totalScore` out of 100 (`value / maxScore × weight` per criterion, in `backend/utils/scoring.js`). Editing an event's criteria recomputes its sheets. `npm run recompute:totals` fixes sheets saved before this.
 - **Trade-off:** a stored total can go stale if a sheet is changed outside the API, so every write path goes through `weightedTotal`.
+
+## One ranking rule for every view
+- **Problem:** the live board, public page, frozen results and master report each had their own ranking code. The report ranked by the sum of sheets and numbered rows 1, 2, 3, so it could disagree with the live board when judges were missing or scores tied.
+- **Choice:** `buildRankings` in `backend/utils/eventStandings.js` is the only per-event ranking. It uses the average sheet total minus deductions and competition ranking (1, 1, 3), like category and overall standings. Tied places get the same points.
+- **Trade-off:** a tie now shares a place on the printed report instead of being split by contestant number.

@@ -6,6 +6,7 @@ const { HttpError, sendClientError } = require('../utils/httpErrors');
 const { EVENT_STATUS, canTransition } = require('../utils/eventLifecycle');
 const { listLimit } = require('../utils/listLimit');
 const { weightedTotal } = require('../utils/scoring');
+const { buildRankings } = require('../utils/eventStandings');
 
 let attemptedLegacyCategoryIndexDrop = false;
 
@@ -321,93 +322,18 @@ const getEventUnlockStatus = async (req, res) => {
   return res.json(state);
 };
 
-// Frozen standings for a finalized event: average judge score minus deductions, best first.
+// Frozen standings for a finalized event, ranked exactly like the live board.
 const computeFinalResults = async (event) => {
-  const Contestant = require('../models/Contestant');
-  return Contestant.aggregate([
-    {
-      $match: { eventId: event._id }
-    },
-    {
-      $lookup: {
-        from: 'scoresheets',
-        let: { contestantId: '$_id' },
-        pipeline: [
-          {
-            $match: {
-              $expr: {
-                $and: [{ $eq: ['$contestantId', '$$contestantId'] }, { $eq: ['$eventId', event._id] }]
-              }
-            }
-          },
-          {
-            $group: {
-              _id: null,
-              averageScore: { $avg: '$totalScore' }
-            }
-          }
-        ],
-        as: 'stats'
-      }
-    },
-    {
-      $unwind: {
-        path: '$stats',
-        preserveNullAndEmptyArrays: true
-      }
-    },
-    {
-      $addFields: {
-        averageScore: { $ifNull: ['$stats.averageScore', 0] },
-        deductionPoints: {
-          $sum: {
-            $map: {
-              input: { $ifNull: ['$grievances', []] },
-              as: 'entry',
-              in: { $ifNull: ['$$entry.deductionPoints', 0] }
-            }
-          }
-        }
-      }
-    },
-    {
-      $addFields: {
-        finalScore: { $subtract: ['$averageScore', '$deductionPoints'] }
-      }
-    },
-    {
-      $sort: { finalScore: -1, averageScore: -1 }
-    },
-    {
-      $group: {
-        _id: null,
-        results: {
-          $push: {
-            contestantId: '$_id',
-            contestantNumber: '$contestantNumber',
-            contestantName: '$name',
-            averageScore: '$averageScore',
-            totalDeductions: '$deductionPoints',
-            finalScore: '$finalScore'
-          }
-        }
-      }
-    },
-    {
-      $unwind: {
-        path: '$results',
-        includeArrayIndex: 'rank'
-      }
-    },
-    {
-      $addFields: {
-        'results.rank': { $add: ['$rank', 1] }
-      }
-    },
-    {
-      $replaceRoot: { newRoot: '$results' }
-    }
-  ]);
+  const standings = await buildRankings(event._id);
+  return standings.map((row) => ({
+    contestantId: row.contestantId,
+    contestantNumber: row.contestantNumber,
+    contestantName: row.contestantName,
+    rank: row.liveRank,
+    averageScore: row.rawAverageScore,
+    totalDeductions: row.deductionPoints,
+    finalScore: row.averageScore
+  }));
 };
 
 // Every eventStatus change goes through here, so finalizing always freezes results

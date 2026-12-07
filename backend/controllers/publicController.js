@@ -4,6 +4,7 @@ const ScoreSheet = require('../models/ScoreSheet');
 const SportsMatch = require('../models/SportsMatch');
 const CommunityAccess = require('../models/CommunityAccess');
 const { buildSportsStandings, buildSportsRankings } = require('../utils/sportsStandings');
+const { buildRankings } = require('../utils/eventStandings');
 
 const COMMUNITY_ACCESS_KEY = 'public-rankings';
 
@@ -75,109 +76,7 @@ const getPublicLeaderboard = async (req, res) => {
       };
     }
   } else {
-    leaderboard = await Contestant.aggregate([
-      {
-        $match: {
-          eventId: event._id
-        }
-      },
-      {
-        $lookup: {
-          from: 'scoresheets',
-          let: { contestantId: '$_id' },
-          pipeline: [
-            {
-              $match: {
-                $expr: {
-                  $and: [{ $eq: ['$contestantId', '$$contestantId'] }, { $eq: ['$eventId', event._id] }]
-                }
-              }
-            },
-            {
-              $group: {
-                _id: null,
-                totalScore: { $sum: '$totalScore' },
-                averageScore: { $avg: '$totalScore' },
-                submissions: { $sum: 1 },
-                latestSubmittedAt: { $max: '$submittedAt' }
-              }
-            }
-          ],
-          as: 'stats'
-        }
-      },
-      {
-        $unwind: {
-          path: '$stats',
-          preserveNullAndEmptyArrays: true
-        }
-      },
-      {
-        $addFields: {
-          totalScore: { $ifNull: ['$stats.totalScore', 0] },
-          averageScore: { $ifNull: ['$stats.averageScore', 0] },
-          submissions: { $ifNull: ['$stats.submissions', 0] },
-          latestSubmittedAt: '$stats.latestSubmittedAt',
-          deductionPoints: {
-            $sum: {
-              $map: {
-                input: { $ifNull: ['$grievances', []] },
-                as: 'entry',
-                in: { $ifNull: ['$$entry.deductionPoints', 0] }
-              }
-            }
-          }
-        }
-      },
-      {
-        $addFields: {
-          adjustedAverageScore: { $subtract: ['$averageScore', '$deductionPoints'] },
-          adjustedTotalScore: { $subtract: ['$totalScore', '$deductionPoints'] }
-        }
-      },
-      {
-        $sort: {
-          adjustedAverageScore: -1,
-          adjustedTotalScore: -1,
-          contestantNumber: 1,
-          name: 1
-        }
-      },
-      {
-        $setWindowFields: {
-          sortBy: {
-            adjustedAverageScore: -1
-          },
-          output: {
-            liveRank: {
-              $denseRank: {}
-            }
-          }
-        }
-      },
-      {
-        $project: {
-          _id: 0,
-          contestantId: '$_id',
-          contestantName: '$name',
-          contestantNumber: 1,
-          liveRank: 1,
-          averageScore: { $round: ['$adjustedAverageScore', 2] },
-          totalScore: { $round: ['$adjustedTotalScore', 2] },
-          deductionPoints: { $round: ['$deductionPoints', 2] },
-          submissions: 1,
-          latestSubmittedAt: 1
-        }
-      },
-      {
-        $sort: {
-          liveRank: 1,
-          averageScore: -1,
-          contestantNumber: 1,
-          contestantName: 1
-        }
-      }
-    ]);
+    leaderboard = await buildRankings(event._id);
 
     const latestTally = await ScoreSheet.findOne({ eventId: event._id })
       .sort({ submittedAt: -1 })

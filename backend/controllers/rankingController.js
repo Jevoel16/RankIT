@@ -4,6 +4,7 @@ const Event = require('../models/Event');
 const Audit = require('../models/Audit');
 const CommunityAccess = require('../models/CommunityAccess');
 const { buildSportsStandings, buildSportsRankings } = require('../utils/sportsStandings');
+const { POINTS_BY_RANK, pointsForRank } = require('../utils/eventStandings');
 
 const COMMUNITY_ACCESS_KEY = 'public-rankings';
 
@@ -15,18 +16,6 @@ const getOrCreateCommunityAccess = async () => {
 };
 
 const escapeRegex = (value) => String(value || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-const WEIGHTED_POINTS_BY_RANK = {
-  1: 10,
-  2: 7,
-  3: 5,
-  4: 3,
-  5: 2,
-  6: 1,
-  7: 0
-};
-
-const weightedPointsFromRank = (rank) => WEIGHTED_POINTS_BY_RANK[Number(rank) || 0] || 0;
 
 const writeAudit = async ({ action, actorId, eventId, entityType, entityId, metadata }) => {
   try {
@@ -53,21 +42,6 @@ const denseRankRows = (rows, scoreKey, tieBreakerKey) => {
       ...(tieBreakerKey ? { [tieBreakerKey]: row[tieBreakerKey] } : {})
     };
   });
-};
-
-const toWeightExpression = {
-  $switch: {
-    branches: [
-      { case: { $eq: ['$eventRank', 1] }, then: WEIGHTED_POINTS_BY_RANK[1] },
-      { case: { $eq: ['$eventRank', 2] }, then: WEIGHTED_POINTS_BY_RANK[2] },
-      { case: { $eq: ['$eventRank', 3] }, then: WEIGHTED_POINTS_BY_RANK[3] },
-      { case: { $eq: ['$eventRank', 4] }, then: WEIGHTED_POINTS_BY_RANK[4] },
-      { case: { $eq: ['$eventRank', 5] }, then: WEIGHTED_POINTS_BY_RANK[5] },
-      { case: { $eq: ['$eventRank', 6] }, then: WEIGHTED_POINTS_BY_RANK[6] },
-      { case: { $eq: ['$eventRank', 7] }, then: WEIGHTED_POINTS_BY_RANK[7] }
-    ],
-    default: 0
-  }
 };
 
 const rankRowsByEvent = (rows) => {
@@ -100,7 +74,7 @@ const rankRowsByEvent = (rows) => {
         rankedRows.push({
           ...row,
           eventRank,
-          weightedPoints: Number(row.weightedPoints || weightedPointsFromRank(eventRank))
+          weightedPoints: Number(row.weightedPoints || pointsForRank(eventRank))
         });
       });
 
@@ -125,7 +99,7 @@ const rankRowsByEvent = (rows) => {
       rankedRows.push({
         ...row,
         eventRank: currentRank,
-        weightedPoints: weightedPointsFromRank(currentRank)
+        weightedPoints: pointsForRank(currentRank)
       });
     });
   });
@@ -264,7 +238,7 @@ const buildSportsPerEventRows = async ({ categoryName } = {}) => {
         finalEventScore: Number(row.averageScore || 0),
         submissions: Number(row.submissions || 0),
         eventRank,
-        weightedPoints: weightedPointsFromRank(eventRank)
+        weightedPoints: pointsForRank(eventRank)
       });
     });
   }
@@ -514,13 +488,13 @@ const getOverallRankings = async (req, res) => {
     metadata: {
       contenderCount: rankings.length,
       calculatedAt: new Date().toISOString(),
-      weightedPointsByRank: WEIGHTED_POINTS_BY_RANK
+      weightedPointsByRank: POINTS_BY_RANK
     }
   });
 
   return res.json({
     count: rankings.length,
-    weightedPointsByRank: WEIGHTED_POINTS_BY_RANK,
+    weightedPointsByRank: POINTS_BY_RANK,
     rankings,
     calculatedAt: new Date().toISOString()
   });
@@ -536,7 +510,7 @@ const getPublicOverallRankings = async (_req, res) => {
 
   return res.json({
     count: rankings.length,
-    weightedPointsByRank: WEIGHTED_POINTS_BY_RANK,
+    weightedPointsByRank: POINTS_BY_RANK,
     rankings,
     calculatedAt: new Date().toISOString()
   });
@@ -565,7 +539,6 @@ const getPublicCategoryRankings = async (req, res) => {
 };
 
 module.exports = {
-  WEIGHTED_POINTS_BY_RANK,
   calculateCategoryRankings,
   calculateOverallRankings,
   getCategoryRankings,

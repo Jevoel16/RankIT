@@ -9,11 +9,10 @@ const { weightedTotal } = require('../utils/scoring');
 const {
   normalizeSportsStage,
   buildSportsStandings,
-  buildSportsBracket,
-  buildSportsRankings,
   getTopFourFromPregame,
   shuffle
 } = require('../utils/sportsStandings');
+const { POINTS_BY_RANK, pointsForRank, buildSportsState, buildRankings } = require('../utils/eventStandings');
 
 const writeAudit = async ({ action, actorId, eventId, entityType, entityId, metadata }) => {
   try {
@@ -241,139 +240,6 @@ const ensureTop3AndTop1Matches = async (eventId) => {
       teamBContestantId: losers[1]
     });
   }
-};
-
-const buildSportsState = async (eventId) => {
-  const { contestants, matches, standings } = await buildSportsStandings(eventId);
-  const rankings = buildSportsRankings({ standings, matches });
-  const bracket = buildSportsBracket(matches, contestants);
-  const topFour = getTopFourFromPregame(standings).map((item, index) => ({
-    rank: index + 1,
-    contestantId: item.contestantId,
-    contestantName: item.contestantName,
-    contestantNumber: item.contestantNumber,
-    pregameWins: item.pregameWins,
-    scoreDiff: item.scoreDiff
-  }));
-
-  return {
-    rankings,
-    standings,
-    bracket,
-    topFour
-  };
-};
-
-const buildRankings = async (eventId) => {
-  const event = await Event.findById(eventId).select('category');
-  if (event?.category === 'Sports Events Category') {
-    const state = await buildSportsState(eventId);
-    return state.rankings;
-  }
-
-  const contestants = await Contestant.aggregate([
-    {
-      $match: { eventId }
-    },
-    {
-      $lookup: {
-        from: 'scoresheets',
-        let: { contestantId: '$_id' },
-        pipeline: [
-          {
-            $match: {
-              $expr: {
-                $and: [{ $eq: ['$contestantId', '$$contestantId'] }, { $eq: ['$eventId', eventId] }]
-              }
-            }
-          },
-          {
-            $group: {
-              _id: null,
-              totalScore: { $sum: '$totalScore' },
-              averageScore: { $avg: '$totalScore' },
-              submissions: { $sum: 1 },
-              latestSubmittedAt: { $max: '$submittedAt' }
-            }
-          }
-        ],
-        as: 'stats'
-      }
-    },
-    {
-      $unwind: {
-        path: '$stats',
-        preserveNullAndEmptyArrays: true
-      }
-    },
-    {
-      $addFields: {
-        totalScore: { $ifNull: ['$stats.totalScore', 0] },
-        averageScore: { $ifNull: ['$stats.averageScore', 0] },
-        submissions: { $ifNull: ['$stats.submissions', 0] },
-        latestSubmittedAt: '$stats.latestSubmittedAt',
-        deductionPoints: {
-          $sum: {
-            $map: {
-              input: { $ifNull: ['$grievances', []] },
-              as: 'entry',
-              in: { $ifNull: ['$$entry.deductionPoints', 0] }
-            }
-          }
-        }
-      }
-    },
-    {
-      $addFields: {
-        adjustedAverageScore: { $subtract: ['$averageScore', '$deductionPoints'] },
-        adjustedTotalScore: { $subtract: ['$totalScore', '$deductionPoints'] }
-      }
-    },
-    {
-      $sort: {
-        adjustedAverageScore: -1,
-        adjustedTotalScore: -1,
-        contestantNumber: 1,
-        name: 1
-      }
-    },
-    {
-      $setWindowFields: {
-        sortBy: {
-          adjustedAverageScore: -1
-        },
-        output: {
-          liveRank: {
-            $denseRank: {}
-          }
-        }
-      }
-    },
-    {
-      $project: {
-        _id: 0,
-        contestantId: '$_id',
-        contestantName: '$name',
-        contestantNumber: 1,
-        liveRank: 1,
-        averageScore: { $round: ['$adjustedAverageScore', 2] },
-        totalScore: { $round: ['$adjustedTotalScore', 2] },
-        deductionPoints: { $round: ['$deductionPoints', 2] },
-        submissions: 1,
-        latestSubmittedAt: 1
-      }
-    },
-    {
-      $sort: {
-        liveRank: 1,
-        averageScore: -1,
-        contestantNumber: 1,
-        contestantName: 1
-      }
-    }
-  ]);
-
-  return contestants;
 };
 
 const recordOfflineScore = async (req, res) => {
@@ -680,16 +546,6 @@ const getMasterEventResults = async (req, res) => {
       computeGatekeeperState(event._id)
     ]);
 
-    const scoreByRank = {
-      1: 10,
-      2: 7,
-      3: 5,
-      4: 3,
-      5: 2,
-      6: 1,
-      7: 0
-    };
-
     const rows = (sportsState.rankings || [])
       .slice(0, 7)
       .map((row) => ({
@@ -699,7 +555,7 @@ const getMasterEventResults = async (req, res) => {
         rank: Number(row.liveRank || 0),
         wins: Number(row.wins || 0),
         losses: Number(row.losses || 0),
-        rankingPoints: Number(scoreByRank[Number(row.liveRank || 0)] ?? 0)
+        rankingPoints: pointsForRank(row.liveRank)
       }))
       .sort((a, b) => a.rank - b.rank);
 
@@ -716,97 +572,61 @@ const getMasterEventResults = async (req, res) => {
       generatedByRole: req.user?.role || 'tabulator',
       generatedAt: new Date().toISOString(),
       isSportsEvent: true,
-      rankingScale: scoreByRank,
+      rankingScale: POINTS_BY_RANK,
       rows
     });
   }
 
-  const [contestants, records, gatekeeper] = await Promise.all([
-    Contestant.find({ eventId: event._id })
-      .select('name contestantNumber grievances')
-      .sort({ contestantNumber: 1, name: 1 })
-      .lean(),
-    ScoreSheet.find({ eventId: event._id })
-      .select('contestantId scores physicalJudgeName filedOfflineBy submittedAt totalScore')
-      .lean(),
+  const [standings, contestants, records, gatekeeper] = await Promise.all([
+    buildRankings(event._id),
+    Contestant.find({ eventId: event._id }).select('grievances').lean(),
+    ScoreSheet.find({ eventId: event._id }).select('contestantId scores').lean(),
     computeGatekeeperState(event._id)
   ]);
 
   const criteriaLabels = (event.criteria || []).map((item) => item.label).filter(Boolean);
 
+  // Per contestant and criterion, every judge's value; the report shows their average.
   const scoreBuckets = new Map();
-
   records.forEach((record) => {
-    const contestantKey = record.contestantId.toString();
-    if (!scoreBuckets.has(contestantKey)) {
-      scoreBuckets.set(contestantKey, {});
-    }
-
-    const contestantScores = scoreBuckets.get(contestantKey);
+    const contestantScores = scoreBuckets.get(String(record.contestantId)) || {};
+    scoreBuckets.set(String(record.contestantId), contestantScores);
     (record.scores || []).forEach((score) => {
-      if (!score || !score.criteriaName) return;
-      if (!contestantScores[score.criteriaName]) {
-        contestantScores[score.criteriaName] = [];
-      }
-      contestantScores[score.criteriaName].push(Number(score.value || 0));
+      if (!score?.criteriaName) return;
+      (contestantScores[score.criteriaName] ||= []).push(Number(score.value || 0));
     });
   });
+  const grievancesById = new Map(contestants.map((item) => [String(item._id), item.grievances || []]));
 
-  const rows = contestants
-    .map((contestant) => {
-      const contestantKey = contestant._id.toString();
-      const perCriterion = scoreBuckets.get(contestantKey) || {};
-      const criterionScores = {};
-      let totalScore = 0;
-      const grievanceEntries = (contestant.grievances || []).map((entry) => ({
+  // Rank, total and event points come from the same standings as the live board.
+  const rows = standings.map((row) => {
+    const perCriterion = scoreBuckets.get(String(row.contestantId)) || {};
+    const criterionScores = Object.fromEntries(
+      criteriaLabels.map((label) => {
+        const values = perCriterion[label] || [];
+        const average = values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
+        return [label, average === null ? null : Number(average.toFixed(2))];
+      })
+    );
+
+    return {
+      contestantId: row.contestantId,
+      contestantNumber: row.contestantNumber || null,
+      contestantName: row.contestantName,
+      criterionScores,
+      deductionPoints: row.deductionPoints,
+      deductionNotes: (grievancesById.get(String(row.contestantId)) || []).map((entry) => ({
         reason: String(entry?.reason || '').trim(),
         deductionPoints: Number(entry?.deductionPoints || 0),
         filedBy: String(entry?.filedBy || '').trim(),
         timestamp: entry?.timestamp || null
-      }));
-      const deductionPoints = (contestant.grievances || []).reduce(
-        (sum, item) => sum + Number(item?.deductionPoints || 0),
-        0
-      );
-
-      criteriaLabels.forEach((label) => {
-        const values = perCriterion[label] || [];
-        if (values.length === 0) {
-          criterionScores[label] = null;
-          return;
-        }
-
-        const summedScore = values.reduce((sum, value) => sum + value, 0);
-        const roundedSummedScore = Number(summedScore.toFixed(2));
-        criterionScores[label] = roundedSummedScore;
-        totalScore += roundedSummedScore;
-      });
-
-      return {
-        contestantId: contestant._id,
-        contestantNumber: contestant.contestantNumber || null,
-        contestantName: contestant.name,
-        criterionScores,
-        deductionPoints: Number(deductionPoints.toFixed(2)),
-        deductionNotes: grievanceEntries,
-        totalScore: Number((totalScore - deductionPoints).toFixed(2)),
-        rawTotalScore: Number(totalScore.toFixed(2))
-      };
-    })
-    .sort((a, b) => {
-      if (Number(b.totalScore || 0) !== Number(a.totalScore || 0)) {
-        return Number(b.totalScore || 0) - Number(a.totalScore || 0);
-      }
-      if ((a.contestantNumber || 0) !== (b.contestantNumber || 0)) {
-        return (a.contestantNumber || 0) - (b.contestantNumber || 0);
-      }
-      return String(a.contestantName || '').localeCompare(String(b.contestantName || ''));
-    })
-    .map((row, index) => ({
-      ...row,
-      rank: index + 1,
-      eventScore: [10, 7, 5, 3, 2, 1, 0][index] ?? 0
-    }));
+      })),
+      totalScore: row.averageScore,
+      rawTotalScore: row.rawAverageScore,
+      rank: row.liveRank,
+      eventScore: pointsForRank(row.liveRank)
+    };
+  });
 
   return res.json({
     eventId: event._id,

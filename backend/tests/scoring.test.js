@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import helpers from './helpers';
 import scoring from '../utils/scoring';
 
-const { startApp, stopApp, createUser, loginAs } = helpers;
+const { startApp, stopApp, createUser, loginAs, request } = helpers;
 const { weightedTotal } = scoring;
 
 let app;
@@ -104,5 +104,68 @@ describe('score sheet totals', () => {
     expect(res.status).toBe(200);
     const scores = await tab.get(`/api/scores/event/${eventId}`);
     expect(scores.body.records[0].totalScore).toBe(75);
+  });
+});
+
+describe('one ranking rule everywhere', () => {
+  let eventId;
+  const ids = {};
+  const ranksByName = (rows, rankKey) => Object.fromEntries(rows.map((row) => [row.contestantName, row[rankKey]]));
+  const EXPECTED = { Bea: 1, Ana: 2, Cy: 2 };
+
+  beforeAll(async () => {
+    eventId = await createEvent({ name: 'Ranked Pageant', criteria: TWO_CRITERIA, requiredTalliers: 2 });
+    ids.Ana = await addContestant(eventId, 'Ana', 1);
+    ids.Bea = await addContestant(eventId, 'Bea', 2);
+    ids.Cy = await addContestant(eventId, 'Cy', 3);
+
+    const sheet = (name, judge, talent, poise) =>
+      tab.post('/api/scores/record').send({
+        eventId,
+        contestantId: ids[name],
+        physicalJudgeName: judge,
+        scores: [
+          { criteriaName: 'Talent', value: talent },
+          { criteriaName: 'Poise', value: poise }
+        ]
+      });
+
+    // Ana and Cy average 80 over two judges; Bea has one sheet of 90.
+    // By sum Ana and Cy would lead with 160, by average Bea leads.
+    for (const res of [
+      await sheet('Ana', 'Judge 1', 8, 40),
+      await sheet('Ana', 'Judge 2', 8, 40),
+      await sheet('Cy', 'Judge 1', 8, 40),
+      await sheet('Cy', 'Judge 2', 8, 40),
+      await sheet('Bea', 'Judge 1', 9, 45)
+    ]) {
+      expect(res.status).toBe(201);
+    }
+  });
+
+  it('ranks the live board by average with shared ranks for ties', async () => {
+    const res = await tab.get(`/api/scores/event/${eventId}`);
+    expect(ranksByName(res.body.rankings, 'liveRank')).toEqual(EXPECTED);
+  });
+
+  it('ranks the public board the same way', async () => {
+    const res = await request(app).get(`/api/public/leaderboard?eventId=${eventId}`);
+    expect(ranksByName(res.body.leaderboard, 'liveRank')).toEqual(EXPECTED);
+  });
+
+  it('ranks the master report the same way and gives tied places the same points', async () => {
+    const res = await tab.get(`/api/scores/master/${eventId}`);
+    expect(ranksByName(res.body.rows, 'rank')).toEqual(EXPECTED);
+    expect(ranksByName(res.body.rows, 'eventScore')).toEqual({ Bea: 10, Ana: 7, Cy: 7 });
+    expect(res.body.rows.find((row) => row.contestantName === 'Ana')).toMatchObject({
+      totalScore: 80,
+      criterionScores: { Talent: 8, Poise: 40 }
+    });
+  });
+
+  it('freezes the same ranks when the event ends', async () => {
+    const res = await admin.patch(`/api/events/${eventId}/status`).send({ eventStatus: 'finalized' });
+    expect(res.status).toBe(200);
+    expect(ranksByName(res.body.event.finalResults, 'rank')).toEqual(EXPECTED);
   });
 });
