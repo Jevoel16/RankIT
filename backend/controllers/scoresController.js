@@ -23,10 +23,11 @@ const writeAudit = async ({ action, actorId, eventId, entityType, entityId, meta
   }
 };
 
-const normalizeScoreValue = (value, maxScore) => {
+const normalizeScoreValue = (value, criterion) => {
   const numeric = Number(value);
-  if (!Number.isFinite(numeric)) {
-    throw new Error('Each score must be a valid number.');
+  const maxScore = Number(criterion.maxScore || 0);
+  if (!Number.isFinite(numeric) || numeric < 0 || numeric > maxScore) {
+    throw new Error(`${criterion.label} must be a number from 0 to ${maxScore}.`);
   }
 
   return Number(numeric.toFixed(2));
@@ -46,7 +47,7 @@ const mapSubmittedScores = (criteria, submittedScores) => {
 
     normalized.push({
       criteriaName: criterion.label,
-      value: normalizeScoreValue(submitted.value, Number(criterion.maxScore || 0))
+      value: normalizeScoreValue(submitted.value, criterion)
     });
   }
 
@@ -63,9 +64,10 @@ const validateSportsSubmittedScores = (criteria, submittedScores) => {
       throw new Error(`Missing score for ${criterion.label}.`);
     }
 
+    // Sports set scores have no upper bound (deuce sets run past the usual max).
     const numeric = Number(submitted.value);
-    if (!Number.isFinite(numeric)) {
-      throw new Error(`Score for ${criterion.label} must be a valid number.`);
+    if (!Number.isFinite(numeric) || numeric < 0) {
+      throw new Error(`Score for ${criterion.label} must be a number of 0 or more.`);
     }
   }
 };

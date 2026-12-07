@@ -76,6 +76,24 @@ describe('score sheet totals', () => {
     expect(res.body.record.totalScore).toBe(85);
   });
 
+  it.each([
+    ['above the max', 11],
+    ['negative', -1],
+    ['not a number', 'abc']
+  ])('rejects a score %s', async (_case, value) => {
+    const res = await tab.post('/api/scores/record').send({
+      eventId,
+      contestantId,
+      physicalJudgeName: 'Judge 2',
+      scores: [
+        { criteriaName: 'Talent', value },
+        { criteriaName: 'Poise', value: 25 }
+      ]
+    });
+    expect(res.status).toBe(400);
+    expect(res.body.message).toBe('Talent must be a number from 0 to 10.');
+  });
+
   it('recomputes saved totals when the criteria change', async () => {
     const res = await admin.put(`/api/events/${eventId}`).send({
       criteria: [

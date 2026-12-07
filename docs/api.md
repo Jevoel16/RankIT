@@ -131,7 +131,7 @@ Grievance. Request `{ "deductionPoints": 2, "reason": "Late entrance" }`. `200` 
 
 ### `POST /api/scores/record`
 The event's tabulator. Criteria events: `{ "eventId": "6650…", "contestantId": "6650…", "physicalJudgeName": "Judge A", "scores": [{ "criteriaName": "Beauty", "value": 45 }] }`. Sports events send `contestantScores`, `sportsStage` and `sportsMatchNumber` instead.
-`201 { "message": "Offline score recorded.", "record": { … }, "unlockState": { … }, "rankings": [ … ] }`. `409` if that judge already scored that contestant, `403` for someone else's event or a finalized one.
+`201 { "message": "Offline score recorded.", "record": { … }, "unlockState": { … }, "rankings": [ … ] }`. `400` if a value is outside 0 to its `maxScore` (sports set scores only need to be 0 or more), `409` if that judge already scored that contestant, `403` for someone else's event or a finalized one.
 The sheet's `totalScore` is weighted, out of 100: each criterion counts as `value / maxScore × weight`.
 
 ### `GET /api/scores/event/:id`
