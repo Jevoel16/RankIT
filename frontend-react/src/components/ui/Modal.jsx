@@ -5,7 +5,9 @@ const supportsClosedBy = typeof HTMLDialogElement !== 'undefined' && 'closedBy' 
 
 const isOutside = (event, dialog) => {
   const rect = dialog.getBoundingClientRect();
-  return event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom;
+  return (
+    event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom
+  );
 };
 
 // Native modal <dialog>: the browser handles the focus trap, Escape, inert page and focus return.
