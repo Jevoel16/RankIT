@@ -525,27 +525,29 @@ h3 {
 }
 
 /* ---------- Modal ---------- */
-.ui-modal-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-modal);
-  display: grid;
-  place-items: center;
-  padding: var(--space-4);
-  background: var(--overlay);
-  animation: ui-fade-in var(--duration) var(--ease);
-}
-
 .ui-modal {
-  width: 100%;
+  width: calc(100% - 2 * var(--space-4));
   max-height: min(90vh, 900px);
-  display: flex;
+  padding: 0;
   flex-direction: column;
+  color: inherit;
   border-radius: var(--radius-lg);
   background: var(--panel);
   border: 1px solid var(--border);
   box-shadow: var(--shadow-lg);
+  overscroll-behavior: contain;
   animation: ui-pop-in calc(var(--duration) * 1.4) var(--ease);
+}
+
+.ui-modal[open] {
+  display: flex;
+}
+
+.ui-modal::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: var(--overlay);
+  animation: ui-fade-in var(--duration) var(--ease);
 }
 
 .ui-modal--sm {
@@ -852,12 +854,9 @@ h3 {
     display: none;
   }
 
-  .ui-modal-backdrop {
-    align-items: end;
-    padding: 0;
-  }
-
   .ui-modal {
+    width: 100%;
+    margin-bottom: 0;
     max-height: 92vh;
     border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   }

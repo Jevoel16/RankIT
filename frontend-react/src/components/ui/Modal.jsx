@@ -1,13 +1,19 @@
 import { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 
-const FOCUSABLE =
-  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+const supportsClosedBy = typeof HTMLDialogElement !== 'undefined' && 'closedBy' in HTMLDialogElement.prototype;
 
-// Dialog with Escape to close, focus trap, scroll lock and focus restore.
+const isOutside = (event, dialog) => {
+  const rect = dialog.getBoundingClientRect();
+  return event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom;
+};
+
+// Native modal <dialog>: the browser handles the focus trap, Escape, inert page and focus return.
 export default function Modal({ open, onClose, title, description, footer, size = 'md', children, className = '' }) {
   const dialogRef = useRef(null);
+  const openRef = useRef(open);
   const onCloseRef = useRef(onClose);
+  const pressedOutside = useRef(false);
   const titleId = useId();
   const descriptionId = useId();
 
@@ -16,81 +22,60 @@ export default function Modal({ open, onClose, title, description, footer, size 
   }, [onClose]);
 
   useEffect(() => {
-    if (!open) return undefined;
-    const previouslyFocused = document.activeElement;
-    const { overflow } = document.body.style;
-    document.body.style.overflow = 'hidden';
-
     const dialog = dialogRef.current;
-    const first = dialog?.querySelector(FOCUSABLE);
-    (first || dialog)?.focus();
-
-    const onKeyDown = (event) => {
-      if (event.key === 'Escape') {
-        event.stopPropagation();
-        onCloseRef.current?.();
-        return;
-      }
-      if (event.key !== 'Tab' || !dialog) return;
-      const items = [...dialog.querySelectorAll(FOCUSABLE)];
-      if (items.length === 0) {
-        event.preventDefault();
-        return;
-      }
-      const firstItem = items[0];
-      const lastItem = items[items.length - 1];
-      if (event.shiftKey && document.activeElement === firstItem) {
-        event.preventDefault();
-        lastItem.focus();
-      } else if (!event.shiftKey && document.activeElement === lastItem) {
-        event.preventDefault();
-        firstItem.focus();
-      }
-    };
-
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('keydown', onKeyDown);
-      document.body.style.overflow = overflow;
-      previouslyFocused?.focus?.();
-    };
+    openRef.current = open;
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal();
+    if (!open && dialog.open) dialog.close();
   }, [open]);
 
-  if (!open) return null;
+  // Escape and backdrop clicks close the dialog natively; tell the parent so its state follows.
+  const handleNativeClose = () => {
+    if (openRef.current) onCloseRef.current?.();
+  };
+
+  // Safari has no closedby yet, so check that the press and release both landed on the backdrop.
+  const fallbackHandlers = supportsClosedBy
+    ? {}
+    : {
+        onPointerDown: (event) => {
+          pressedOutside.current = isOutside(event, event.currentTarget);
+        },
+        onPointerUp: (event) => {
+          if (pressedOutside.current && isOutside(event, event.currentTarget)) onCloseRef.current?.();
+        }
+      };
 
   return createPortal(
-    <div
-      className="ui-modal-backdrop"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose?.();
-      }}
+    <dialog
+      ref={dialogRef}
+      closedby="any"
+      aria-labelledby={titleId}
+      aria-describedby={description ? descriptionId : undefined}
+      className={`ui-modal ui-modal--${size} ${className}`.trim()}
+      onClose={handleNativeClose}
+      {...fallbackHandlers}
     >
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        aria-describedby={description ? descriptionId : undefined}
-        tabIndex={-1}
-        className={`ui-modal ui-modal--${size} ${className}`.trim()}
-      >
-        <header className="ui-modal__header">
-          <h2 id={titleId} className="ui-modal__title">
-            {title}
-          </h2>
-          <button type="button" className="ui-icon-btn" aria-label="Close dialog" onClick={onClose}>
-            <CloseIcon />
-          </button>
-        </header>
-        {description && (
-          <p id={descriptionId} className="ui-modal__description">
-            {description}
-          </p>
-        )}
-        <div className="ui-modal__body">{children}</div>
-        {footer && <footer className="ui-modal__footer">{footer}</footer>}
-      </div>
-    </div>,
+      {open && (
+        <>
+          <header className="ui-modal__header">
+            <h1 id={titleId} className="ui-modal__title">
+              {title}
+            </h1>
+            <button type="button" className="ui-icon-btn" aria-label="Close dialog" onClick={onClose}>
+              <CloseIcon />
+            </button>
+          </header>
+          {description && (
+            <p id={descriptionId} className="ui-modal__description">
+              {description}
+            </p>
+          )}
+          <div className="ui-modal__body">{children}</div>
+          {footer && <footer className="ui-modal__footer">{footer}</footer>}
+        </>
+      )}
+    </dialog>,
     document.body
   );
 }
