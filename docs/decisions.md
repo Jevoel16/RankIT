@@ -46,3 +46,9 @@ Short notes on choices that aren't obvious from the code. Newest at the bottom.
 - **Problem:** every page gets the standard footer, but `/display` runs full screen on a projector.
 - **Choice:** `/display` has no footer. Every page in the normal app shell has it.
 - **Trade-off:** the credit isn't on the projector screen. It's on the public page the QR code points to.
+
+## Score sheets store the weighted total
+- **Problem:** criteria had a weight that had to add up to 100%, but totals were the raw sum of the values, so the weights changed nothing.
+- **Options:** weight scores when rankings are read; store the weighted total on each sheet.
+- **Choice:** each sheet stores `totalScore` out of 100 (`value / maxScore × weight` per criterion, in `backend/utils/scoring.js`). Editing an event's criteria recomputes its sheets. `npm run recompute:totals` fixes sheets saved before this.
+- **Trade-off:** a stored total can go stale if a sheet is changed outside the API, so every write path goes through `weightedTotal`.

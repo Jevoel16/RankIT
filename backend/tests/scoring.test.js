@@ -1,0 +1,90 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import helpers from './helpers';
+import scoring from '../utils/scoring';
+
+const { startApp, stopApp, createUser, loginAs } = helpers;
+const { weightedTotal } = scoring;
+
+let app;
+let admin;
+let tab;
+let tabulator;
+
+beforeAll(async () => {
+  app = await startApp();
+  tabulator = await createUser('al', 'tabulator');
+  admin = await loginAs(app, await createUser('mark', 'admin'));
+  tab = await loginAs(app, tabulator);
+}, 120000);
+
+afterAll(stopApp);
+
+const createEvent = async (fields) => {
+  const res = await admin.post('/api/events').send({
+    category: 'Special Events Category',
+    scoringMode: 'criteria',
+    requiredTalliers: 1,
+    tabulatorId: String(tabulator._id),
+    ...fields
+  });
+  expect(res.status).toBe(201);
+  return res.body._id;
+};
+
+const addContestant = async (eventId, name, contestantNumber) => {
+  const res = await admin.post('/api/contestants').send({ name, eventId, contestantNumber });
+  expect(res.status).toBe(201);
+  return res.body._id;
+};
+
+const TWO_CRITERIA = [
+  { label: 'Talent', weight: 70, maxScore: 10 },
+  { label: 'Poise', weight: 30, maxScore: 50 }
+];
+
+describe('weightedTotal', () => {
+  it('scales each criterion by its max score and weight', () => {
+    const scores = [
+      { criteriaName: 'Talent', value: 10 },
+      { criteriaName: 'Poise', value: 25 }
+    ];
+    expect(weightedTotal(TWO_CRITERIA, scores)).toBe(85);
+  });
+
+  it('counts a missing criterion as zero', () => {
+    expect(weightedTotal(TWO_CRITERIA, [{ criteriaName: 'Poise', value: 50 }])).toBe(30);
+  });
+});
+
+describe('score sheet totals', () => {
+  let eventId;
+  let contestantId;
+
+  it('saves the weighted total, not the raw sum', async () => {
+    eventId = await createEvent({ name: 'Weighted Pageant', criteria: TWO_CRITERIA });
+    contestantId = await addContestant(eventId, 'Ana', 1);
+    const res = await tab.post('/api/scores/record').send({
+      eventId,
+      contestantId,
+      physicalJudgeName: 'Judge 1',
+      scores: [
+        { criteriaName: 'Talent', value: 10 },
+        { criteriaName: 'Poise', value: 25 }
+      ]
+    });
+    expect(res.status).toBe(201);
+    expect(res.body.record.totalScore).toBe(85);
+  });
+
+  it('recomputes saved totals when the criteria change', async () => {
+    const res = await admin.put(`/api/events/${eventId}`).send({
+      criteria: [
+        { label: 'Talent', weight: 50, maxScore: 10 },
+        { label: 'Poise', weight: 50, maxScore: 50 }
+      ]
+    });
+    expect(res.status).toBe(200);
+    const scores = await tab.get(`/api/scores/event/${eventId}`);
+    expect(scores.body.records[0].totalScore).toBe(75);
+  });
+});

@@ -5,6 +5,7 @@ const User = require('../models/User');
 const { HttpError, sendClientError } = require('../utils/httpErrors');
 const { EVENT_STATUS, canTransition } = require('../utils/eventLifecycle');
 const { listLimit } = require('../utils/listLimit');
+const { weightedTotal } = require('../utils/scoring');
 
 let attemptedLegacyCategoryIndexDrop = false;
 
@@ -50,6 +51,19 @@ const validateAssignments = async ({ tabulatorId }) => {
       throw new Error('Assigned tabulator must be an approved tabulator user.');
     }
   }
+};
+
+// Stored sheet totals depend on the criteria weights, so a criteria edit recomputes them.
+const recomputeSheetTotals = async (event) => {
+  const sheets = await ScoreSheet.find({ eventId: event._id }).select('scores totalScore').lean();
+  const updates = [];
+  for (const sheet of sheets) {
+    const totalScore = weightedTotal(event.criteria, sheet.scores);
+    if (totalScore !== sheet.totalScore) {
+      updates.push({ updateOne: { filter: { _id: sheet._id }, update: { $set: { totalScore } } } });
+    }
+  }
+  if (updates.length) await ScoreSheet.bulkWrite(updates);
 };
 
 const computeGatekeeperState = async (eventId) => {
@@ -249,6 +263,10 @@ const updateEvent = async (req, res) => {
     existing.criteria = nextCriteria;
     existing.tabulatorId = nextTabulatorId;
     const updated = await existing.save();
+
+    if (['criteria', 'scoringMode', 'setCount'].some((key) => Object.prototype.hasOwnProperty.call(req.body, key))) {
+      await recomputeSheetTotals(updated);
+    }
 
     await writeAudit({
       action: 'ADMIN_UPDATED_EVENT',

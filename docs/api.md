@@ -132,9 +132,10 @@ Grievance. Request `{ "deductionPoints": 2, "reason": "Late entrance" }`. `200` 
 ### `POST /api/scores/record`
 The event's tabulator. Criteria events: `{ "eventId": "6650…", "contestantId": "6650…", "physicalJudgeName": "Judge A", "scores": [{ "criteriaName": "Beauty", "value": 45 }] }`. Sports events send `contestantScores`, `sportsStage` and `sportsMatchNumber` instead.
 `201 { "message": "Offline score recorded.", "record": { … }, "unlockState": { … }, "rankings": [ … ] }`. `409` if that judge already scored that contestant, `403` for someone else's event or a finalized one.
+The sheet's `totalScore` is weighted, out of 100: each criterion counts as `value / maxScore × weight`.
 
 ### `GET /api/scores/event/:id`
-`200 { "eventId": "6650…", "eventName": "Ms. Intrams", "criteria": [ … ], "requiredTalliers": 3, "unlockState": { … }, "records": [{ "contestantName": "Ana", "physicalJudgeName": "Judge A", "totalScore": 45, "submittedAt": "…" }], "rankings": [ … ] }` (sports events add `sports.standings`, `sports.bracket`, `sports.topFour`).
+`200 { "eventId": "6650…", "eventName": "Ms. Intrams", "criteria": [ … ], "requiredTalliers": 3, "unlockState": { … }, "records": [{ "contestantName": "Ana", "physicalJudgeName": "Judge A", "totalScore": 90, "submittedAt": "…" }], "rankings": [ … ] }` (sports events add `sports.standings`, `sports.bracket`, `sports.topFour`).
 
 ### `GET /api/scores/master/:eventId`
 Report data for the PDFs. `200 { "eventName": "Ms. Intrams", "category": "…", "criteria": [ … ], "finalized": true, "requiredTalliers": 3, "completedTalliers": 3, "rows": [ … ] }`. `finalized` is true only after a real finalization.

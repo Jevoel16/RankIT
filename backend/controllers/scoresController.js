@@ -5,6 +5,7 @@ const Audit = require('../models/Audit');
 const SportsMatch = require('../models/SportsMatch');
 const { computeGatekeeperState } = require('./eventController');
 const { sendClientError } = require('../utils/httpErrors');
+const { weightedTotal } = require('../utils/scoring');
 const {
   normalizeSportsStage,
   buildSportsStandings,
@@ -72,7 +73,7 @@ const validateSportsSubmittedScores = (criteria, submittedScores) => {
 const createScoreRecord = async ({ event, contestant, judgeName, submittedScores, actorId }) => {
   const criteria = Array.isArray(event.criteria) ? event.criteria : [];
   const normalizedScores = mapSubmittedScores(criteria, submittedScores);
-  const totalScore = normalizedScores.reduce((sum, item) => sum + Number(item.value || 0), 0);
+  const totalScore = weightedTotal(criteria, normalizedScores);
 
   const record = await ScoreSheet.create({
     eventId: event._id,

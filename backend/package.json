@@ -14,7 +14,8 @@
     "format": "prettier --write . --ignore-path ../.prettierignore",
     "test": "vitest run",
     "create:superadmin": "node scripts/createSuperadmin.js",
-    "migrate:accounts": "node scripts/migrateAccounts.js"
+    "migrate:accounts": "node scripts/migrateAccounts.js",
+    "recompute:totals": "node scripts/recomputeTotals.js"
   },
   "keywords": [],
   "author": "Sprucetrap (github.com/Jevoel16)",

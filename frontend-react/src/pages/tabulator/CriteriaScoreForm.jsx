@@ -29,7 +29,12 @@ export default function CriteriaScoreForm({ event, contestants, onRecorded }) {
   );
   const selectedId = sorted.some((item) => item._id === contestantId) ? contestantId : sorted[0]?._id || '';
 
-  const total = criteria.reduce((sum, criterion) => sum + Number(draft[criterion.label] || 0), 0);
+  // Same formula as the server: each criterion counts as (value / max) x weight%, out of 100.
+  const total = criteria.reduce(
+    (sum, criterion) =>
+      sum + (Number(draft[criterion.label] || 0) / (Number(criterion.maxScore) || 1)) * Number(criterion.weight || 0),
+    0
+  );
   const invalid = criteria.find((criterion) => {
     const value = Number(draft[criterion.label]);
     return !Number.isFinite(value) || value < 0 || value > Number(criterion.maxScore || 0);
@@ -106,7 +111,7 @@ export default function CriteriaScoreForm({ event, contestants, onRecorded }) {
 
       <div className="score-form__footer">
         <span className="score-form__total" aria-live="polite">
-          Total <strong>{Math.round(total * 100) / 100}</strong>
+          Weighted score <strong>{Math.round(total * 100) / 100}</strong> / 100
         </span>
         <Button type="submit" variant="primary" size="lg" loading={saving} disabled={!selectedId || Boolean(invalid)}>
           Record score
