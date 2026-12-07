@@ -71,7 +71,7 @@ RankIT runs the scoring side of school competitions: admins set up events and cr
 | Layer | Tools |
 |---|---|
 | Frontend | React 19.3.1, React Router 6.30.6, Vite 6.4.5, @react-pdf/renderer 4.9.0, qrcode 1.5.4 |
-| Backend | Node.js 26.13.1, Express 5.2.1, Mongoose 9.12.0, Zod 4.6.7, Helmet 8.3.0 |
+| Backend | Node.js 26.13.1, Express 5.2.1, Mongoose 9.13.2, Zod 4.6.7, Helmet 8.3.0 |
 | Database | MongoDB (Atlas in production) |
 | Testing and tooling | Vitest 4.1.12, Supertest 7.3.1, mongodb-memory-server 11.3.0, ESLint 10.14.0, Prettier 3.10.1 |
 | Hosting | Vercel (one project: static app + API function), MongoDB Atlas |
