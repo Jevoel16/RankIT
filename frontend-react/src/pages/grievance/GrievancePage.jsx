@@ -22,16 +22,18 @@ function DeductionDialog({ contestant, onClose, onFiled }) {
   const [reason, setReason] = useState('');
   const [points, setPoints] = useState('1');
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
 
   const submit = async (event) => {
     event.preventDefault();
     setSaving(true);
+    setError('');
     try {
       await fileContestantGrievance(contestant.id, { reason: reason.trim(), deductionPoints: Number(points) });
       toast.success(`Deducted ${points} point(s) from ${contestant.name}.`);
       onFiled();
-    } catch (error) {
-      toast.error(error.message);
+    } catch (err) {
+      setError(err.message);
     } finally {
       setSaving(false);
     }
@@ -62,6 +64,11 @@ function DeductionDialog({ contestant, onClose, onFiled }) {
       }
     >
       <form id="deduction-form" className="form-stack" onSubmit={submit}>
+        {error && (
+          <p className="form-message form-message--error" role="alert">
+            {error}
+          </p>
+        )}
         <FormField label="Reason" hint="Recorded in the deduction notes and audit trail." required>
           <textarea rows={3} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} />
         </FormField>

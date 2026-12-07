@@ -106,14 +106,9 @@ export default function RecoveryPanel() {
         onClose={() => setResetting(null)}
         description="The admin is signed out everywhere and re-enabled if they were disabled. Share the password privately."
         onSave={async (password) => {
-          try {
-            await resetAdminPassword(resetting._id, password);
-            toast.success(`Password reset for ${resetting.username}.`);
-            await load();
-          } catch (error) {
-            toast.error(error.message);
-            throw error;
-          }
+          await resetAdminPassword(resetting._id, password);
+          toast.success(`Password reset for ${resetting.username}.`);
+          await load();
         }}
       />
     </div>

@@ -603,9 +603,14 @@ h3 {
 /* ---------- Toasts ---------- */
 .ui-toasts {
   position: fixed;
-  right: var(--space-4);
-  bottom: var(--space-4);
+  inset: auto var(--space-4) var(--space-4) auto;
   z-index: var(--z-toast);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  color: inherit;
+  background: none;
   display: grid;
   gap: var(--space-2);
   width: min(380px, calc(100vw - 2 * var(--space-4)));

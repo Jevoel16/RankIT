@@ -62,15 +62,22 @@ function RoleSelect({ value, onChange, label, disabled }) {
 export function PasswordModal({ user, onClose, onSave, description }) {
   const [password, setPassword] = useState('');
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
 
-  useEffect(() => setPassword(''), [user]);
+  useEffect(() => {
+    setPassword('');
+    setError('');
+  }, [user]);
 
   const submit = async (event) => {
     event.preventDefault();
     setSaving(true);
+    setError('');
     try {
       await onSave(password);
       onClose();
+    } catch (err) {
+      setError(err.message);
     } finally {
       setSaving(false);
     }
@@ -85,7 +92,7 @@ export function PasswordModal({ user, onClose, onSave, description }) {
       size="sm"
     >
       <form className="form-stack" onSubmit={submit}>
-        <FormField label="New password" hint="At least 8 characters." required>
+        <FormField label="New password" hint="At least 8 characters." error={error} required>
           <input
             type="password"
             value={password}
@@ -265,13 +272,8 @@ export function PeoplePanel() {
         user={resetting}
         onClose={() => setResetting(null)}
         onSave={async (password) => {
-          try {
-            await resetUserPassword(resetting._id, password);
-            toast.success(`Password reset for ${resetting.username}.`);
-          } catch (error) {
-            toast.error(error.message);
-            throw error;
-          }
+          await resetUserPassword(resetting._id, password);
+          toast.success(`Password reset for ${resetting.username}.`);
         }}
       />
     </>
