@@ -9,7 +9,7 @@ Owner: [`backend/utils/eventLifecycle.js`](../backend/utils/eventLifecycle.js) (
 | From | To | Event | What else happens |
 |---|---|---|---|
 | `scheduled` | `live` | admin opens scoring | |
-| `scheduled` | `finalized` | admin ends the event | needs every judge's scores; freezes `finalResults`, sets `finalizedAt`, `finalizedBy` |
+| `scheduled` | `finalized` | admin ends the event | needs every judge's scores (sports: at least one result and no bracket match without one); freezes `finalResults`, sets `finalizedAt`, `finalizedBy` |
 | `live` | `scheduled` | admin moves it back | |
 | `live` | `finalized` | admin ends the event | same as above |
 | `finalized` | `live` | admin reopens | clears `finalResults`, `finalizedAt`, `finalizedBy` |

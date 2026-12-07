@@ -1,5 +1,6 @@
 const Event = require('../models/Event');
 const ScoreSheet = require('../models/ScoreSheet');
+const SportsMatch = require('../models/SportsMatch');
 const Audit = require('../models/Audit');
 const User = require('../models/User');
 const { HttpError, sendClientError } = require('../utils/httpErrors');
@@ -336,6 +337,33 @@ const computeFinalResults = async (event) => {
   }));
 };
 
+// Criteria events need every judge's sheets. Sports events record matches, not sheets, so they
+// need at least one result and no bracket match still waiting for one.
+const assertReadyToEnd = async (event) => {
+  if (event.category === 'Sports Events Category') {
+    const matches = await SportsMatch.find({ eventId: event._id }).select('winnerContestantId').lean();
+    const unplayed = matches.filter((match) => !match.winnerContestantId).length;
+    if (matches.length === unplayed) {
+      throw new HttpError(400, "Can't end the event yet: no match results are recorded.");
+    }
+    if (unplayed > 0) {
+      throw new HttpError(
+        400,
+        `Can't end the event yet: ${unplayed} bracket ${unplayed === 1 ? 'match has' : 'matches have'} no result.`
+      );
+    }
+    return;
+  }
+
+  const judges = await ScoreSheet.distinct('physicalJudgeName', { eventId: event._id });
+  if (judges.length < event.requiredTalliers) {
+    throw new HttpError(
+      400,
+      `Can't end the event yet: ${judges.length} of ${event.requiredTalliers} judges have scores recorded.`
+    );
+  }
+};
+
 // Every eventStatus change goes through here, so finalizing always freezes results
 // and reopening always clears them. Throws HttpError for moves the table doesn't allow.
 const changeEventStatus = async (event, nextStatus, actorId) => {
@@ -345,13 +373,7 @@ const changeEventStatus = async (event, nextStatus, actorId) => {
   }
 
   if (nextStatus === EVENT_STATUS.FINALIZED) {
-    const judges = await ScoreSheet.distinct('physicalJudgeName', { eventId: event._id });
-    if (judges.length < event.requiredTalliers) {
-      throw new HttpError(
-        400,
-        `Can't end the event yet: ${judges.length} of ${event.requiredTalliers} judges have scores recorded.`
-      );
-    }
+    await assertReadyToEnd(event);
     event.finalResults = await computeFinalResults(event);
     event.finalizedAt = new Date();
     event.finalizedBy = actorId;

@@ -169,3 +169,60 @@ describe('one ranking rule everywhere', () => {
     expect(ranksByName(res.body.event.finalResults, 'rank')).toEqual(EXPECTED);
   });
 });
+
+describe('ending a sports event', () => {
+  const sets = (values) => values.map((value, index) => ({ criteriaName: `Set ${index + 1}`, value }));
+
+  const createSportsEvent = async (name, teams) => {
+    const eventId = await createEvent({
+      name,
+      category: 'Sports Events Category',
+      scoringMode: 'sets',
+      setCount: 3
+    });
+    const teamIds = [];
+    for (const [index, team] of teams.entries()) teamIds.push(await addContestant(eventId, team, index + 1));
+    return { eventId, teamIds };
+  };
+
+  const recordPregame = (eventId, teamA, teamB) =>
+    tab.post('/api/scores/record').send({
+      eventId,
+      physicalJudgeName: 'Referee',
+      sportsStage: 'pregame',
+      contestantScores: [
+        { contestantId: teamA, scores: sets([25, 25, 0]) },
+        { contestantId: teamB, scores: sets([20, 18, 0]) }
+      ]
+    });
+
+  it('refuses to end before any match result is in', async () => {
+    const { eventId } = await createSportsEvent('Volleyball', ['Reds', 'Blues']);
+    const res = await admin.patch(`/api/events/${eventId}/status`).send({ eventStatus: 'finalized' });
+    expect(res.status).toBe(400);
+    expect(res.body.message).toMatch(/no match results/);
+  });
+
+  it('ends once results are in and freezes the bracket standings', async () => {
+    const { eventId, teamIds } = await createSportsEvent('Basketball', ['Reds', 'Blues']);
+    expect((await recordPregame(eventId, teamIds[0], teamIds[1])).status).toBe(201);
+
+    const res = await admin.patch(`/api/events/${eventId}/status`).send({ eventStatus: 'finalized' });
+    expect(res.status).toBe(200);
+    expect(res.body.event.finalResults.map((row) => [row.contestantName, row.rank])).toEqual([
+      ['Reds', 1],
+      ['Blues', 2]
+    ]);
+  });
+
+  it('refuses to end while a bracket match has no result', async () => {
+    const { eventId, teamIds } = await createSportsEvent('Sepak Takraw', ['Reds', 'Blues', 'Greens', 'Golds']);
+    await recordPregame(eventId, teamIds[0], teamIds[1]);
+    await recordPregame(eventId, teamIds[2], teamIds[3]);
+    expect((await tab.post(`/api/scores/sports/${eventId}/top4-pairings`)).status).toBe(201);
+
+    const res = await admin.patch(`/api/events/${eventId}/status`).send({ eventStatus: 'finalized' });
+    expect(res.status).toBe(400);
+    expect(res.body.message).toMatch(/2 bracket matches have no result/);
+  });
+});

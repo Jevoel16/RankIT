@@ -163,6 +163,7 @@ docs/             API, security, decisions, state machines, performance, deploym
 | backend | `npm run seed:users` / `seed:events` | Local demo data |
 | backend | `npm run create:superadmin` | Superadmin (admin recovery) for any database |
 | backend | `npm run migrate:accounts` | One-off upgrade of pre-3.0 accounts (`-- --dry-run` to preview) |
+| backend | `npm run recompute:totals` | One-off fix that weights score sheets saved by v3.0.11 or older (`-- --dry-run` to preview) |
 | frontend-react | `npm run dev` | Dev server with `/api` proxy |
 | frontend-react | `npm test` / `npm run lint` / `npm run format` | Unit tests / ESLint / Prettier |
 | frontend-react | `npm run build` / `npm run preview` | Production build / serve it with production headers |

@@ -39,7 +39,7 @@ Short notes on choices that aren't obvious from the code. Newest at the bottom.
 
 ## Ending an event needs every judge
 - **Problem:** the settings panel could mark an event ended without computing final results, and the PDFs called events "finalized" once enough judges were in.
-- **Choice:** one transition table for `eventStatus`; ending always freezes results and needs every required judge's scores. See [state-machines.md](state-machines.md#event-lifecycle).
+- **Choice:** one transition table for `eventStatus`; ending always freezes results and needs every required judge's scores. Sports events, which record matches instead of score sheets, need at least one result and no bracket match left without one. See [state-machines.md](state-machines.md#event-lifecycle).
 - **Trade-off:** an admin who is missing a judge must lower "required judges" before ending the event.
 
 ## No footer on the projector view
