@@ -20,7 +20,7 @@ Budgets from my performance checklist and where RankIT stands. Re-measure after 
 |---|---|---|
 | 1 | Lighthouse 90+ on mobile, Core Web Vitals | Not measured yet; needs a Lighthouse run against the live site. |
 | 2 | Initial JS ≤ 170 KB, lazy routes | Pass. Staff consoles and `/display` load on demand, so the PDF renderer only ships with them. |
-| 3 | Fonts | Partial. One family (Inter) from Google Fonts with `display=swap` and preconnect; not self-hosted or subset. |
+| 3 | Fonts | Pass. One self-hosted Inter variable file (Latin subset, weights 400–800, 47 KB), preloaded, with `font-display: swap`. |
 | 4 | Images | Pass. The logo has explicit width and height; the app has no photos. |
 | 5 | Server | Pass. Vercel compresses responses; hashed assets get `max-age=31536000, immutable`; list endpoints are capped. |
 | 6 | Database | Pass. Indexes on the event, user, score sheet, match, audit and contestant fields used in filters and sorts. |

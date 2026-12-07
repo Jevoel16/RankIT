@@ -1,4 +1,13 @@
 /* Element defaults. Components layer their own classes on top (see ui.css, pages.css). */
+/* Inter variable font, Latin subset, self-hosted so the first paint doesn't wait on Google. */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url('/fonts/inter-latin.woff2') format('woff2');
+}
+
 *,
 *::before,
 *::after {
