@@ -1367,6 +1367,36 @@
   overflow-wrap: anywhere;
 }
 
+/* Keeps the chosen role readable when the linked accounts need the width. */
+.ui-table td > select {
+  min-width: 9rem;
+}
+
+.linked-accounts {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.linked-accounts li {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: start;
+}
+
+.linked-accounts li > span {
+  min-width: 14ch;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 767px) {
+  .linked-accounts li {
+    justify-items: end;
+  }
+}
+
 /* Numbers that update or sit in columns keep a fixed width. */
 .donut__center strong,
 .donut-legend,

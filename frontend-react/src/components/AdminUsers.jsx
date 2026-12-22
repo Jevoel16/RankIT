@@ -1,11 +1,45 @@
 import { useCallback, useEffect, useState } from 'react';
-import { assignUserRole, deleteUser, fetchUsers, resetUserPassword, setUserDisabled } from '../api';
+import { assignUserRole, deleteUser, fetchUsers, removeUserLink, resetUserPassword, setUserDisabled } from '../api';
 import { ASSIGNABLE_ROLES, ROLE_LABELS, accountStatus } from '../utils/roles';
 import { useAuth } from '../hooks/useAuth';
 import { Button, DataTable, ErrorState, FormField, Modal, Skeleton, useToast } from './ui';
 
 const PROVIDER_LABELS = { google: 'Google', github: 'GitHub' };
-const signInMethods = (user) => (user.providers || []).map((id) => PROVIDER_LABELS[id] || id).join(', ') || '—';
+
+// The Google email or GitHub username behind an account, since a RankIT username can look like someone else's.
+export function LinkedAccounts({ user, onRemove, disabled }) {
+  if (!user.providers?.length) return '—';
+  return (
+    <ul className="linked-accounts">
+      {user.providers.map((id) => (
+        <li key={id}>
+          <span>
+            {PROVIDER_LABELS[id] || id}
+            {user.accounts?.[id] && <span className="muted"> {user.accounts[id]}</span>}
+          </span>
+          {onRemove && user.hasPassword && !user.disabled && (
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={disabled}
+              aria-label={`Unlink ${PROVIDER_LABELS[id] || id} from ${user.username}`}
+              onClick={() => {
+                const label = PROVIDER_LABELS[id] || id;
+                if (
+                  window.confirm(`Unlink ${label} from ${user.username}? They can still sign in with their password.`)
+                ) {
+                  onRemove(id, `${label} unlinked from ${user.username}.`);
+                }
+              }}
+            >
+              Unlink
+            </Button>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 // Loads the user list once and exposes a reload; shared by both admin panels.
 function useUserList() {
@@ -127,7 +161,7 @@ export function NewSignups() {
       emptyMessage="People who sign in with Google or GitHub for the first time appear here."
       columns={[
         { key: 'username', header: 'Username', render: (user) => <strong>{user.username}</strong> },
-        { key: 'providers', header: 'Signed up with', render: signInMethods },
+        { key: 'providers', header: 'Signed up with', render: (user) => <LinkedAccounts user={user} /> },
         {
           key: 'password',
           header: 'Password',
@@ -223,7 +257,17 @@ export function PeoplePanel() {
               return <span className={`status-badge status-badge--${status}`}>{status}</span>;
             }
           },
-          { key: 'providers', header: 'Linked', render: signInMethods },
+          {
+            key: 'providers',
+            header: 'Linked',
+            render: (user) => (
+              <LinkedAccounts
+                user={user}
+                disabled={Boolean(busyId)}
+                onRemove={locked(user) ? null : (id, message) => run(user, () => removeUserLink(user._id, id), message)}
+              />
+            )
+          },
           {
             key: 'actions',
             header: 'Actions',

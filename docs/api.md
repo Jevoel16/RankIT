@@ -61,7 +61,7 @@ Signed in. Request `{ "password": "correct-horse-1" }`. `200 { "message": "Unlin
 ## Users (admin)
 
 ### `GET /api/users`
-Cap 500. `200 [{ "_id": "6650…", "username": "al", "role": "tabulator", "disabled": false, "hasPassword": true, "providers": ["google"], "createdAt": "…", "updatedAt": "…" }]` (never the superadmin).
+Cap 500. `200 [{ "_id": "6650…", "username": "al", "role": "tabulator", "disabled": false, "hasPassword": true, "providers": ["google"], "accounts": { "google": "al@example.com" }, "createdAt": "…", "updatedAt": "…" }]` (never the superadmin). `accounts` holds the verified Google email or GitHub username.
 
 ### `PATCH /api/users/:id/role`
 Request `{ "role": "tabulator" }` (`tabulator`, `grievance` or `admin`). `200` with the user as above. `409` if the account is disabled.
@@ -71,6 +71,9 @@ Request `{ "disabled": true }`. `200` with the user. Revokes the user's sessions
 
 ### `PUT /api/users/:id/password`
 Request `{ "password": "new-pass-123" }`. `200` with the user. Revokes the user's sessions.
+
+### `DELETE /api/users/:id/links/:provider`
+Unlinks Google or GitHub from the account. `200` with the user. Revokes the user's sessions. `404` if it isn't linked, `409` for a disabled account or one without a password.
 
 ### `DELETE /api/users/:id`
 `200 { "message": "User deleted." }`. Admins can't change other admins, the superadmin or themselves (`403`/`400`).
@@ -82,6 +85,9 @@ Request `{ "password": "new-pass-123" }`. `200` with the user. Revokes the user'
 
 ### `PATCH /api/recovery/:id/promote`
 `200` with the promoted user (`role: "admin"`).
+
+### `DELETE /api/recovery/:id/links/:provider`
+Admins only as targets. Same as `DELETE /api/users/:id/links/:provider`.
 
 ### `PUT /api/recovery/:id/password`
 Admins only as targets. Request `{ "password": "new-pass-123" }`. `200` with the user.

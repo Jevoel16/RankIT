@@ -15,6 +15,7 @@ const writeAudit = async ({ action, actorId, entityId, metadata }) => {
 };
 
 // Safe fields for the admin console: no hash, provider ids or token versions.
+// `accounts` shows who is behind a username: anyone can sign up with a similar one.
 const publicUser = (user) => ({
   _id: user._id,
   username: user.username,
@@ -22,6 +23,7 @@ const publicUser = (user) => ({
   disabled: Boolean(user.disabled),
   hasPassword: Boolean(user.password),
   providers: ['google', 'github'].filter((name) => user.oauth?.[name]?.providerId),
+  accounts: { google: user.oauth?.google?.email, github: user.oauth?.github?.login },
   createdAt: user.createdAt,
   updatedAt: user.updatedAt
 });
@@ -107,6 +109,36 @@ const resetPassword = async (req, res) => {
   return res.json(publicUser(updated));
 };
 
+// Takes a Google/GitHub sign-in off an account, for example one that someone else linked to it.
+// Shared with the superadmin's recovery routes, which pass an admin as the target.
+const removeLinkFrom = async (target, provider, actorId) => {
+  if (!['google', 'github'].includes(provider) || !target.oauth?.[provider]?.providerId) {
+    throw new HttpError(404, 'That account is not linked.');
+  }
+  // Without a password there would be no way in; a disabled account keeps its link so it can't sign up again.
+  if (!target.password || target.disabled) {
+    throw new HttpError(409, 'Only an enabled account with a password can have a linked account removed.');
+  }
+
+  const updated = await User.findByIdAndUpdate(
+    target._id,
+    { $unset: { [`oauth.${provider}`]: '' }, $inc: { tokenVersion: 1 } },
+    { returnDocument: 'after' }
+  );
+
+  await writeAudit({
+    action: 'ADMIN_REMOVED_LINKED_ACCOUNT',
+    actorId,
+    entityId: target._id,
+    metadata: { username: target.username, provider }
+  });
+
+  return publicUser(updated);
+};
+
+const removeLink = async (req, res) =>
+  res.json(await removeLinkFrom(await findManageable(req), req.params.provider, req.user._id));
+
 const deleteUser = async (req, res) => {
   const target = await findManageable(req);
 
@@ -122,4 +154,4 @@ const deleteUser = async (req, res) => {
   return res.json({ message: 'User deleted.' });
 };
 
-module.exports = { getUsers, assignRole, setStatus, resetPassword, deleteUser, publicUser };
+module.exports = { getUsers, assignRole, setStatus, resetPassword, removeLink, removeLinkFrom, deleteUser, publicUser };

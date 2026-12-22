@@ -16,6 +16,7 @@ const ROUTES = [
   ['patch', `/api/users/${ID}/role`, ['admin']],
   ['patch', `/api/users/${ID}/status`, ['admin']],
   ['put', `/api/users/${ID}/password`, ['admin']],
+  ['delete', `/api/users/${ID}/links/google`, ['admin']],
   ['delete', `/api/users/${ID}`, ['admin']],
   ['get', '/api/events', STAFF],
   ['post', '/api/events', ['admin']],
@@ -47,7 +48,8 @@ const ROUTES = [
   ['patch', `/api/admin/community-access/events/${ID}`, ['admin']],
   ['get', '/api/recovery/accounts', ['superadmin']],
   ['patch', `/api/recovery/${ID}/promote`, ['superadmin']],
-  ['put', `/api/recovery/${ID}/password`, ['superadmin']]
+  ['put', `/api/recovery/${ID}/password`, ['superadmin']],
+  ['delete', `/api/recovery/${ID}/links/google`, ['superadmin']]
 ];
 
 let app;

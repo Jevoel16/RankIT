@@ -255,3 +255,66 @@ describe('linking accounts', () => {
     expect((await agent.delete('/api/auth/github/link').send({ password })).status).toBe(404);
   });
 });
+
+describe('admins and linked accounts', () => {
+  const linked = async (name, role, extra = {}) => {
+    const user = await createUser(name, role);
+    await User.updateOne(
+      { _id: user._id },
+      { $set: { 'oauth.github': { providerId: `gh-${name}`, login: `${name}-gh` }, ...extra } }
+    );
+    return user;
+  };
+  let admin;
+  // Its own address, because the tests above use up most of the OAuth limit for theirs.
+  const fromElsewhere = () => request.agent(app).set('X-Forwarded-For', '10.9.0.1');
+
+  beforeAll(async () => {
+    admin = await loginAs(app, await createUser('mark', 'admin'));
+  });
+
+  it('shows who is behind a sign-up that looks like someone else', async () => {
+    mockProvider({ sub: 'g-900', email: 'Mark@Elsewhere.example', email_verified: true });
+    await runFlow(fromElsewhere(), 'google', {});
+    const list = (await admin.get('/api/users')).body;
+    expect(list.find((user) => user.username === 'mark2')).toMatchObject({
+      role: 'pending',
+      accounts: { google: 'mark@elsewhere.example' }
+    });
+    expect(JSON.stringify(list)).not.toContain('g-900');
+  });
+
+  it('removes a linked account and shuts out whoever used it', async () => {
+    const user = await linked('taken', 'tabulator');
+    mockProvider({ id: 'gh-taken', login: 'taken-gh' });
+    const intruder = fromElsewhere();
+    await runFlow(intruder, 'github', {});
+    expect((await intruder.get('/api/users/me')).status).toBe(200);
+
+    const res = await admin.delete(`/api/users/${user._id}/links/github`);
+    expect(res.status).toBe(200);
+    expect(res.body.providers).toEqual([]);
+    expect((await intruder.get('/api/users/me')).status).toBe(401);
+
+    // The same GitHub account now only gets a new sign-up without a role.
+    expect((await runFlow(fromElsewhere(), 'github', {})).headers.location).toBe('/setup-password');
+    expect((await admin.delete(`/api/users/${user._id}/links/github`)).status).toBe(404);
+  });
+
+  it('keeps the link of a disabled account and of one without a password', async () => {
+    const off = await linked('off', 'tabulator', { disabled: true });
+    expect((await admin.delete(`/api/users/${off._id}/links/github`)).status).toBe(409);
+    const fresh = await User.create({ username: 'nopass', oauth: { github: { providerId: 'gh-n', login: 'n' } } });
+    expect((await admin.delete(`/api/users/${fresh._id}/links/github`)).status).toBe(409);
+  });
+
+  it('leaves admin accounts to the superadmin', async () => {
+    const other = await linked('peer', 'admin');
+    expect((await admin.delete(`/api/users/${other._id}/links/github`)).status).toBe(403);
+
+    const root = await loginAs(app, await createUser('root', 'superadmin'));
+    expect((await root.delete(`/api/recovery/${other._id}/links/github`)).status).toBe(200);
+    const tabulator = await linked('plain', 'tabulator');
+    expect((await root.delete(`/api/recovery/${tabulator._id}/links/github`)).status).toBe(403);
+  });
+});

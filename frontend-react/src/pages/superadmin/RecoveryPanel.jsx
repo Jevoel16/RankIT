@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { fetchRecoveryAccounts, promoteToAdmin, resetAdminPassword } from '../../api';
-import { PasswordModal } from '../../components/AdminUsers';
+import { fetchRecoveryAccounts, promoteToAdmin, removeAdminLink, resetAdminPassword } from '../../api';
+import { LinkedAccounts, PasswordModal } from '../../components/AdminUsers';
 import { Button, DataTable, ErrorState, FormField, Skeleton, useToast } from '../../components/ui';
 import { ROLE_LABELS, accountStatus } from '../../utils/roles';
 
@@ -35,18 +35,22 @@ export default function RecoveryPanel() {
       .sort((a, b) => ((a.role === 'admin') === (b.role === 'admin') ? 0 : a.role === 'admin' ? -1 : 1));
   }, [users, search]);
 
-  const promote = async (user) => {
-    if (!window.confirm(`Make ${user.username} an admin?`)) return;
+  const run = async (user, action, successText) => {
     setBusyId(user._id);
     try {
-      await promoteToAdmin(user._id);
-      toast.success(`${user.username} is now an admin.`);
+      await action();
+      toast.success(successText);
       await load();
     } catch (error) {
       toast.error(error.message);
     } finally {
       setBusyId('');
     }
+  };
+
+  const promote = (user) => {
+    if (!window.confirm(`Make ${user.username} an admin?`)) return;
+    run(user, () => promoteToAdmin(user._id), `${user.username} is now an admin.`);
   };
 
   if (!users) return error ? <ErrorState message={error} onRetry={load} /> : <Skeleton lines={6} />;
@@ -73,6 +77,21 @@ export default function RecoveryPanel() {
             header: 'Status',
             render: (user) => (
               <span className={`status-badge status-badge--${accountStatus(user)}`}>{accountStatus(user)}</span>
+            )
+          },
+          {
+            key: 'providers',
+            header: 'Linked',
+            render: (user) => (
+              <LinkedAccounts
+                user={user}
+                disabled={Boolean(busyId)}
+                onRemove={
+                  user.role === 'admin'
+                    ? (id, message) => run(user, () => removeAdminLink(user._id, id), message)
+                    : null
+                }
+              />
             )
           },
           {

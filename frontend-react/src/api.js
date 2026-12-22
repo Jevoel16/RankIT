@@ -91,17 +91,25 @@ export function resetUserPassword(userId, password) {
   return request(`/users/${encodeURIComponent(userId)}/password`, jsonBody('PUT', { password }));
 }
 
+export function removeUserLink(userId, provider) {
+  return request(`/users/${encodeURIComponent(userId)}/links/${encodeURIComponent(provider)}`, { method: 'DELETE' });
+}
+
 export function deleteUser(userId) {
   return request(`/users/${encodeURIComponent(userId)}`, { method: 'DELETE' });
 }
 
-// Superadmin recovery: promote to admin and reset admin passwords only.
+// Superadmin recovery: promote to admin, reset admin passwords and remove an admin's linked account.
 export function fetchRecoveryAccounts() {
   return request('/recovery/accounts');
 }
 
 export function promoteToAdmin(userId) {
   return request(`/recovery/${encodeURIComponent(userId)}/promote`, { method: 'PATCH' });
+}
+
+export function removeAdminLink(userId, provider) {
+  return request(`/recovery/${encodeURIComponent(userId)}/links/${encodeURIComponent(provider)}`, { method: 'DELETE' });
 }
 
 export function resetAdminPassword(userId, password) {

@@ -1,10 +1,10 @@
 // Superadmin's only job: recovering admin access. It can promote an account to admin
-// (e.g. when no admin is left) and reset an admin's password. Nothing else.
+// (e.g. when no admin is left), reset an admin's password and remove an admin's linked account. Nothing else.
 const bcrypt = require('bcryptjs');
 const User = require('../models/User');
 const Audit = require('../models/Audit');
 const { HttpError } = require('../utils/httpErrors');
-const { publicUser } = require('./userController');
+const { publicUser, removeLinkFrom } = require('./userController');
 
 const writeAudit = async ({ action, actorId, entityId, metadata }) => {
   try {
@@ -67,4 +67,10 @@ const resetAdminPassword = async (req, res) => {
   return res.json(publicUser(updated));
 };
 
-module.exports = { listAccounts, promoteToAdmin, resetAdminPassword };
+const removeAdminLink = async (req, res) => {
+  const target = await findTarget(req.params.id);
+  if (target.role !== 'admin') throw new HttpError(403, 'Only admin accounts can be changed here.');
+  return res.json(await removeLinkFrom(target, req.params.provider, req.user._id));
+};
+
+module.exports = { listAccounts, promoteToAdmin, resetAdminPassword, removeAdminLink };
