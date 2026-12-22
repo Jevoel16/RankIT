@@ -16,13 +16,13 @@ Owner: [`backend/utils/eventLifecycle.js`](../backend/utils/eventLifecycle.js) (
 
 Anything else (for example `finalized` → `scheduled`, or a status to itself) is rejected with `409`. Both `PATCH /api/events/:eventId/status` and the settings panel (`PATCH /api/admin/community-access/events/:eventId`) go through `changeEventStatus`. Create and update ignore `eventStatus`.
 
-While `finalized`: no new scores, deductions, pairings, contestants or setup edits.
+While `finalized`: no new scores, deductions, pairings or contestants, and no edits through `PUT /api/events/:id`. Renaming a contestant and reassigning the tabulator still go through (see [Known gaps](#known-gaps)).
 
 Rules that must stay true:
 - A `finalized` event always has `finalizedAt` and its frozen results.
 - Only a `finalized` event stamps "FINALIZED RESULTS" on the PDFs (`finalized` in `GET /api/scores/master/:eventId`).
 
-Tests: `backend/tests/eventLifecycle.test.js` (table) and the "events, scores and deductions" block in `backend/tests/api.test.js` (endpoints).
+Tests: `backend/tests/eventLifecycle.test.js` (table), the "events, scores and deductions" block in `backend/tests/api.test.js` (endpoints) and `backend/tests/eventFlow.test.js` (setup to frozen results).
 
 `Event.status` (`locked`/`unlocked`) is not part of this machine. It caches whether enough judges have scored (`computeGatekeeperState`) and is recomputed after every score.
 
@@ -40,14 +40,18 @@ Owner: `isActive` in [`backend/models/User.js`](../backend/models/User.js) (serv
 | From | To | Event | Who |
 |---|---|---|---|
 | (none) | `pending` | first Google/GitHub sign-in | the person |
-| `pending` | `active` | sets password, then gets a role | person, then admin |
-| `setup` | `active` | sets password | the person |
+| `pending` | `pending` | sets password, or an admin sets one, still has no role | the person or admin |
+| `pending` | `setup` | gets a role before setting a password | admin |
+| `pending` | `active` | gets a role after setting a password | admin |
+| `setup` | `active` | sets password, or an admin sets one for them | the person or admin |
 | `pending`, `setup`, `active` | `disabled` | disable | admin |
 | `disabled` | previous state | enable | admin |
+| any state, with a password | `active` as admin | promote (also enables the account) | superadmin |
+| `disabled` admin | `active` | password reset (also enables the account) | superadmin |
 
-Rejected: assigning a role to a disabled account (`409`). Role, status and password changes bump `tokenVersion`, which ends existing sessions.
+Rejected: an admin assigning a role to a disabled account, and promoting an account that has no password (both `409`). Role, status and password changes bump `tokenVersion`, which ends existing sessions.
 
-Tests: `frontend-react/src/utils/roles.test.js`, "admin user management" in `backend/tests/api.test.js`.
+Tests: `frontend-react/src/utils/roles.test.js`, "admin user management" in `backend/tests/api.test.js`, `backend/tests/signIn.test.js` (who can sign in, and when open sessions end).
 
 ## Async requests (frontend)
 
@@ -81,6 +85,18 @@ Owner: [`frontend-react/src/pages/SetupPasswordPage.jsx`](../frontend-react/src/
 
 Low risk, listed so nobody hunts for them:
 - Grievance deductions: an append-only list on `Contestant`; there is no void step.
-- Sports matches (`SportsMatch`): played vs unplayed is implied by scores and `playedAt`.
+- A single match (`SportsMatch`): unplayed until `winnerContestantId` is set, together with both scores and `playedAt`. The bracket as a whole is under Known gaps.
 - Display rotation (`DisplayPage.jsx`): an index, a paused flag and the URL options.
 - Small forms (`SportsMatchForm`, `AdminUsers` password reset, `AdminContestants`): a saving flag next to the form fields.
+- Admin panels that load a list once (`AnalyticsPanel`, `AuditTrailPanel`, `UserDirectoryPanel`, `RecoveryPanel`, `AdminUsers`, the community access settings): `null` data means loading, with an `error` string next to it.
+
+## Known gaps
+
+Found when the machines were rechecked on 2026-12-22. Each one lets a combination happen that shouldn't.
+
+| Machine | Where | State it's spread over | What can go wrong | Risk |
+|---|---|---|---|---|
+| Sports bracket | `createOrUpdateSportsMatch`, `ensureTop3AndTop1Matches` in `backend/controllers/scoresController.js` | which `SportsMatch` stages exist, `winnerContestantId` on each | A semifinal corrected after the final is created leaves the losing team in the final. The API also takes pregame results after the pairings exist; only the UI blocks that. | High: wrong final placing |
+| Event lifecycle | `changeEventStatus` in `backend/controllers/eventController.js` | `eventStatus`, `finalResults`, `finalizedAt` | Two admins changing the status at the same moment both pass the check, so an event can be `scheduled` with frozen results. | Low: needs two requests at once |
+| Event lifecycle | `updateContestant` in `backend/controllers/contestantController.js` | `eventStatus` | A contestant can be renamed after the event ends, so the master report shows a different name than the frozen results. | Medium |
+| Browser session | `frontend-react/src/hooks/useAuth.js` | `user`, `sessionChecked` | Signing in while the first `/users/me` check is still running: a late `401` clears the new session on screen. The cookie stays valid, so a reload fixes it. | Low |
