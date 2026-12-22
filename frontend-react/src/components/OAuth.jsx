@@ -92,7 +92,7 @@ export function OAuthButtons() {
   );
 }
 
-export function ConnectedAccountsModal({ open, onClose, notice }) {
+export function ConnectedAccountsModal({ open, onClose, notice, username }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   // The provider being linked or unlinked; the change waits for the password.
@@ -161,7 +161,7 @@ export function ConnectedAccountsModal({ open, onClose, notice }) {
             {notice.text}
           </p>
         )}
-        {error && (
+        {error && !target && (
           <p className="form-message form-message--error" role="alert">
             {error}
           </p>
@@ -190,13 +190,16 @@ export function ConnectedAccountsModal({ open, onClose, notice }) {
         </ul>
         {target && (
           <form className="form-stack" onSubmit={onConfirm}>
+            <input type="hidden" name="username" value={username} autoComplete="username" readOnly />
             <FormField
               label={`Your password, to ${target.linked ? 'unlink' : 'link'} ${target.label}`}
               hint="Your other devices will be signed out."
+              error={error}
               required
             >
               <input
                 type="password"
+                name="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete="current-password"

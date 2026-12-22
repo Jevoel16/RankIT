@@ -56,7 +56,7 @@ test('asks for the password before unlinking, and shows a wrong one', async () =
     };
   });
   vi.stubGlobal('fetch', fetchMock);
-  render(<ConnectedAccountsModal open onClose={() => {}} />);
+  render(<ConnectedAccountsModal open username="ana" onClose={() => {}} />);
 
   fireEvent.click(await screen.findByRole('button', { name: 'Unlink GitHub' }));
   expect(fetchMock).toHaveBeenCalledTimes(1);

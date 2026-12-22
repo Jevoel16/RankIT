@@ -169,7 +169,12 @@ export default function AppShell({ children, bare = false }) {
       )}
 
       {isAuthenticated && (
-        <ConnectedAccountsModal open={accountsOpen} onClose={() => setAccountsOpen(false)} notice={accountsNotice} />
+        <ConnectedAccountsModal
+          open={accountsOpen}
+          onClose={() => setAccountsOpen(false)}
+          notice={accountsNotice}
+          username={user.username}
+        />
       )}
 
       <main id="main-content" className="content-shell" tabIndex={-1}>
