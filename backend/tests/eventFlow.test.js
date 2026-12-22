@@ -252,10 +252,34 @@ describe('sports event, from pregame to the final placing', () => {
     expect((await play('top4', 1, 'Reds', 'Golds')).status).toBe(400);
   });
 
+  it('closes pregame once the pairings exist', async () => {
+    const res = await play('pregame', 3, 'Reds', 'Blues');
+    expect(res.status).toBe(400);
+    expect(res.body.message).toMatch(/Pregame is closed/);
+  });
+
+  it('moves a corrected semifinal winner into the final', async () => {
+    await play('top4', 1, 'Reds', 'Blues');
+    await play('top4', 2, 'Greens', 'Golds');
+    expect((await play('top4', 1, 'Blues', 'Reds')).status).toBe(201);
+
+    const { bracket } = (await tab.get(`/api/scores/event/${eventId}`)).body.sports;
+    const teams = ([match]) => [match.teamAName, match.teamBName];
+    expect(teams(bracket.top1Matches)).toEqual(['Blues', 'Greens']);
+    expect(teams(bracket.top3Matches)).toEqual(['Reds', 'Golds']);
+  });
+
+  it("keeps a semifinal's winner once a match after it is played", async () => {
+    expect((await play('top3', 1, 'Golds', 'Reds')).status).toBe(201);
+    const res = await play('top4', 1, 'Reds', 'Blues');
+    expect(res.status).toBe(400);
+    expect(res.body.message).toMatch(/Can't change who won this semifinal/);
+    // The score can still be corrected while the winner stays the same.
+    expect((await play('top4', 1, 'Blues', 'Reds')).status).toBe(201);
+  });
+
   it('places the teams by the final and the third-place match', async () => {
     for (const match of [
-      ['top4', 1, 'Blues', 'Reds'],
-      ['top4', 2, 'Greens', 'Golds'],
       ['top3', 1, 'Golds', 'Reds'],
       ['top1', 1, 'Greens', 'Blues']
     ]) {

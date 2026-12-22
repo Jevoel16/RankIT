@@ -26,6 +26,31 @@ Tests: `backend/tests/eventLifecycle.test.js` (table), the "events, scores and d
 
 `Event.status` (`locked`/`unlocked`) is not part of this machine. It caches whether enough judges have scored (`computeGatekeeperState`) and is recomputed after every score.
 
+## Sports bracket
+
+Owner: [`backend/utils/sportsBracket.js`](../backend/utils/sportsBracket.js). The state is derived from an event's `SportsMatch` rows, so nothing extra is stored.
+
+| State | Meaning |
+|---|---|
+| `pregame` | no pairings yet |
+| `semifinals` | top-4 pairings exist |
+| `finals` | both semifinals have a winner; the final and third-place match exist, neither is played |
+| `placing` | the final or the third-place match has a result |
+
+| From | To | Event | What else happens |
+|---|---|---|---|
+| `pregame` | `pregame` | pregame result | |
+| `pregame` | `semifinals` | pairings generated | asking again returns the same pairings |
+| `semifinals` | `semifinals` | first semifinal result, or its correction | |
+| `semifinals` | `finals` | second semifinal result | creates the final and the third-place match |
+| `finals` | `finals` | semifinal corrected | moves the right teams into both matches |
+| `finals` | `placing` | final or third-place result | |
+| `placing` | `placing` | the other result, a corrected final or third-place result, or a semifinal score with the same winner | |
+
+Rejected with `400`: a pregame result once pairings exist, and a semifinal correction that changes the winner in `placing`.
+
+Tests: `backend/tests/sportsBracket.test.js` (rules) and the sports block in `backend/tests/eventFlow.test.js` (endpoints).
+
 ## User account
 
 Owner: `isActive` in [`backend/models/User.js`](../backend/models/User.js) (server) and `accountStatus` in [`frontend-react/src/utils/roles.js`](../frontend-react/src/utils/roles.js) (UI). States are derived from `role`, `disabled` and whether a password is set.
@@ -85,7 +110,7 @@ Owner: [`frontend-react/src/pages/SetupPasswordPage.jsx`](../frontend-react/src/
 
 Low risk, listed so nobody hunts for them:
 - Grievance deductions: an append-only list on `Contestant`; there is no void step.
-- A single match (`SportsMatch`): unplayed until `winnerContestantId` is set, together with both scores and `playedAt`. The bracket as a whole is under Known gaps.
+- A single match (`SportsMatch`): unplayed until `winnerContestantId` is set, together with both scores and `playedAt`. The bracket as a whole is its own machine, see [Sports bracket](#sports-bracket).
 - Display rotation (`DisplayPage.jsx`): an index, a paused flag and the URL options.
 - Small forms (`SportsMatchForm`, `AdminUsers` password reset, `AdminContestants`): a saving flag next to the form fields.
 - Admin panels that load a list once (`AnalyticsPanel`, `AuditTrailPanel`, `UserDirectoryPanel`, `RecoveryPanel`, `AdminUsers`, the community access settings): `null` data means loading, with an `error` string next to it.
@@ -96,7 +121,6 @@ Found when the machines were rechecked on 2026-12-22. Each one lets a combinatio
 
 | Machine | Where | State it's spread over | What can go wrong | Risk |
 |---|---|---|---|---|
-| Sports bracket | `createOrUpdateSportsMatch`, `ensureTop3AndTop1Matches` in `backend/controllers/scoresController.js` | which `SportsMatch` stages exist, `winnerContestantId` on each | A semifinal corrected after the final is created leaves the losing team in the final. The API also takes pregame results after the pairings exist; only the UI blocks that. | High: wrong final placing |
 | Event lifecycle | `changeEventStatus` in `backend/controllers/eventController.js` | `eventStatus`, `finalResults`, `finalizedAt` | Two admins changing the status at the same moment both pass the check, so an event can be `scheduled` with frozen results. | Low: needs two requests at once |
 | Event lifecycle | `updateContestant` in `backend/controllers/contestantController.js` | `eventStatus` | A contestant can be renamed after the event ends, so the master report shows a different name than the frozen results. | Medium |
 | Browser session | `frontend-react/src/hooks/useAuth.js` | `user`, `sessionChecked` | Signing in while the first `/users/me` check is still running: a late `401` clears the new session on screen. The cookie stays valid, so a reload fixes it. | Low |

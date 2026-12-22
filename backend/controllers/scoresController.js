@@ -12,6 +12,7 @@ const {
   getTopFourFromPregame,
   shuffle
 } = require('../utils/sportsStandings');
+const { bracketState, assertCanRecord } = require('../utils/sportsBracket');
 const { POINTS_BY_RANK, pointsForRank, buildSportsState, buildRankings } = require('../utils/eventStandings');
 
 const writeAudit = async ({ action, actorId, eventId, entityType, entityId, metadata }) => {
@@ -141,8 +142,11 @@ const createOrUpdateSportsMatch = async ({
   const winnerContestantId = scoreA > scoreB ? contestantA._id : contestantB._id;
   const loserContestantId = scoreA > scoreB ? contestantB._id : contestantA._id;
   let matchNumber = Number(requestedMatchNumber || 0);
+  const state = bracketState(await SportsMatch.find({ eventId: event._id }).select('stage winnerContestantId').lean());
 
   if (stage === 'pregame') {
+    assertCanRecord(state, { stage });
+
     if (!Number.isFinite(matchNumber) || matchNumber < 1) {
       const latest = await SportsMatch.findOne({ eventId: event._id, stage }).sort({ matchNumber: -1 }).lean();
       matchNumber = Number(latest?.matchNumber || 0) + 1;
@@ -189,6 +193,9 @@ const createOrUpdateSportsMatch = async ({
     throw new Error('Selected teams do not match this playoff bracket pairing.');
   }
 
+  const changesWinner = String(existingMatch.winnerContestantId) !== String(winnerContestantId);
+  assertCanRecord(state, { stage, changesWinner });
+
   const firstMatchesTeamA = String(existingMatch.teamAContestantId) === firstId;
   existingMatch.teamAScore = firstMatchesTeamA ? scoreA : scoreB;
   existingMatch.teamBScore = firstMatchesTeamA ? scoreB : scoreA;
@@ -219,26 +226,18 @@ const ensureTop3AndTop1Matches = async (eventId) => {
 
   if (winners.length !== 2 || losers.length !== 2) return;
 
-  const existingTop1 = await SportsMatch.findOne({ eventId, stage: 'top1', matchNumber: 1 }).lean();
-  if (!existingTop1) {
-    await SportsMatch.create({
-      eventId,
-      stage: 'top1',
-      matchNumber: 1,
-      teamAContestantId: winners[0],
-      teamBContestantId: winners[1]
-    });
-  }
-
-  const existingTop3 = await SportsMatch.findOne({ eventId, stage: 'top3', matchNumber: 1 }).lean();
-  if (!existingTop3) {
-    await SportsMatch.create({
-      eventId,
-      stage: 'top3',
-      matchNumber: 1,
-      teamAContestantId: losers[0],
-      teamBContestantId: losers[1]
-    });
+  // Until the final or third-place match is played, its teams follow the semifinal results.
+  for (const [stage, [teamA, teamB]] of [
+    ['top1', winners],
+    ['top3', losers]
+  ]) {
+    await SportsMatch.updateOne(
+      { eventId, stage, matchNumber: 1, winnerContestantId: null },
+      { $set: { teamAContestantId: teamA, teamBContestantId: teamB } }
+    );
+    if (!(await SportsMatch.exists({ eventId, stage, matchNumber: 1 }))) {
+      await SportsMatch.create({ eventId, stage, matchNumber: 1, teamAContestantId: teamA, teamBContestantId: teamB });
+    }
   }
 };
 
