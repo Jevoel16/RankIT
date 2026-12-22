@@ -183,7 +183,7 @@ Request `{ "communityVisible": false }` or `{ "eventStatus": "finalized" }`. Sta
 `200 { "message": "Community event access updated.", "event": { "_id": "6650…", "name": "Ms. Intrams", "eventStatus": "finalized", "communityVisible": true } }`
 
 ### `GET /api/admin/backup`
-Downloads `rankit_backup_<date>.json`: `{ "exportedAt": "…", "collections": { "events": [ … ], "contestants": [ … ], "scores": [ … ], "users": [ … ], "audits": [ … ], "computedRankings": { … } } }`. User password hashes are left out.
+Downloads `rankit_backup_<date>.json`: `{ "exportedAt": "…", "collections": { "events": [ … ], "contestants": [ … ], "scores": [ … ], "sportsMatches": [ … ], "communityAccess": [ … ], "users": [ … ], "audits": [ … ], "computedRankings": { … } } }`. User password hashes are left out.
 
 ### `POST /api/admin/log-pdf-download`
 Request `{ "reportType": "master", "eventId": "6650…" }`. `200 { "message": "Download logged" }`

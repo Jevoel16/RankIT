@@ -1,6 +1,7 @@
 const Event = require('../models/Event');
 const Contestant = require('../models/Contestant');
 const ScoreSheet = require('../models/ScoreSheet');
+const SportsMatch = require('../models/SportsMatch');
 const User = require('../models/User');
 const Audit = require('../models/Audit');
 const CommunityAccess = require('../models/CommunityAccess');
@@ -21,10 +22,12 @@ const writeAudit = async ({ action, actorId, eventId, entityType, entityId, meta
 
 const downloadBackup = async (req, res) => {
   const userId = req.user?._id;
-  const [events, contestants, scores, users, audits] = await Promise.all([
+  const [events, contestants, scores, sportsMatches, communityAccess, users, audits] = await Promise.all([
     Event.find().lean(),
     Contestant.find().lean(),
     ScoreSheet.find().lean(),
+    SportsMatch.find().lean(),
+    CommunityAccess.find().lean(),
     User.find().select('-password').lean(),
     Audit.find().lean()
   ]);
@@ -56,6 +59,8 @@ const downloadBackup = async (req, res) => {
       events,
       contestants,
       scores,
+      sportsMatches,
+      communityAccess,
       users,
       audits,
       computedRankings: {

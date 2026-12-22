@@ -155,7 +155,10 @@ On a preview URL first, then production:
 ## Rollback
 
 Vercel → project → **Deployments** → pick the last good deployment → **Promote to Production**. Database changes are not rolled back; take an
-**Admin Settings → Backup** (JSON) before risky releases.
+**Admin Settings → Backup** (JSON) before risky releases. The app has no restore button: the file has to be loaded into the
+database by hand. It leaves out password hashes, so after a restore people set a new password through Google/GitHub, and
+`npm run create:superadmin` recreates the superadmin. Files from before December 2026 have no sports matches or public
+visibility settings.
 
 ## Limits to know
 
