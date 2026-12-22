@@ -20,7 +20,7 @@ const writeAudit = async ({ action, actorId, eventId, entityType, entityId, meta
 };
 
 const downloadBackup = async (req, res) => {
-  const userId = req.user?.id;
+  const userId = req.user?._id;
   const [events, contestants, scores, users, audits] = await Promise.all([
     Event.find().lean(),
     Contestant.find().lean(),
@@ -46,7 +46,6 @@ const downloadBackup = async (req, res) => {
       action: 'BACKUP_DOWNLOADED',
       actorId: userId,
       entityType: 'system',
-      entityId: 'backup',
       metadata: { timestamp: new Date().toISOString() }
     });
   }
@@ -85,7 +84,7 @@ const downloadBackup = async (req, res) => {
 };
 
 const logPdfDownload = async (req, res) => {
-  const userId = req.user?.id;
+  const userId = req.user?._id;
   const { reportType, eventId } = req.body;
 
   if (!userId) {
@@ -100,8 +99,7 @@ const logPdfDownload = async (req, res) => {
     action: `PDF_DOWNLOADED_${String(reportType).toUpperCase()}`,
     actorId: userId,
     eventId: eventId || null,
-    entityType: 'pdf_report',
-    entityId: reportType,
+    entityType: 'system',
     metadata: {
       reportType,
       eventId: eventId || null,

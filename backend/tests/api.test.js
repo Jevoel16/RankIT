@@ -405,6 +405,28 @@ describe('events, scores and deductions', () => {
     expect(body.collections.users.every((user) => !('password' in user))).toBe(true);
   });
 
+  it('puts backups in the audit trail', async () => {
+    await admin.get('/api/admin/backup');
+    const logs = await admin.get('/api/audits');
+    expect(logs.body.find((log) => log.action === 'BACKUP_DOWNLOADED')).toMatchObject({
+      actorId: { username: 'mark' },
+      entityType: 'system'
+    });
+  });
+
+  // The frontend signs the user out on any 401, so this must never return one to staff.
+  it.each(['admin', 'tabulator', 'grievance'])('logs a PDF download by %s', async (role) => {
+    const agent = await loginAs(app, users[role]);
+    const res = await agent.post('/api/admin/log-pdf-download').send({ reportType: 'full_results', eventId });
+    expect(res.status).toBe(200);
+
+    const logs = await admin.get(`/api/audits?eventId=${eventId}`);
+    const log = logs.body.find(
+      (item) => item.action === 'PDF_DOWNLOADED_FULL_RESULTS' && item.actorId.username === users[role].username
+    );
+    expect(log.metadata.reportType).toBe('full_results');
+  });
+
   it('shows saved final results for finalized events', async () => {
     const Event = require('../models/Event');
     await Event.updateOne(
