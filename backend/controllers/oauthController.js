@@ -5,6 +5,8 @@ const { z } = require('zod');
 const User = require('../models/User');
 const { isActive } = User;
 const Audit = require('../models/Audit');
+const { HttpError } = require('../utils/httpErrors');
+const { claimAttempt, releaseAttempt } = require('../utils/passwordAttempts');
 const { PROVIDER_NAMES, getProvider, enabledProviders, normalizeProfile } = require('../config/oauth');
 const {
   COOKIE_NAME,
@@ -21,9 +23,9 @@ const SETUP_COOKIE = 'rankit_setup';
 const SETUP_AUDIENCE = 'rankit-setup';
 const SETUP_TTL_SECONDS = 15 * 60;
 
-// "login" signs in, creating the account on first use; "link" adds a provider to the signed-in account.
+// Only sign-in starts from a plain link; linking a provider goes through the password check in startLink.
 const startQuery = z.object({
-  mode: z.enum(['login', 'link']).default('login')
+  mode: z.literal('login').default('login')
 });
 
 const base64url = (buffer) => buffer.toString('base64url');
@@ -65,49 +67,69 @@ const sessionUser = async (req) => {
 
 const listProviders = (req, res) => res.json({ providers: enabledProviders() });
 
-const start = async (req, res, next) => {
-  try {
-    const provider = getProvider(req.params.provider);
-    if (!provider) return fail(res, 'disabled');
+// Sets the state cookie the callback checks and returns the provider page to open.
+const beginFlow = (res, provider, { mode, uid }) => {
+  const state = base64url(crypto.randomBytes(24));
+  const verifier = base64url(crypto.randomBytes(32));
+  const challenge = base64url(crypto.createHash('sha256').update(verifier).digest());
 
-    const parsed = startQuery.safeParse(req.query);
-    if (!parsed.success) return fail(res, 'invalid_request');
-    const { mode } = parsed.data;
+  const stateToken = jwt.sign({ p: provider.name, mode, state, verifier, uid }, process.env.JWT_SECRET, {
+    expiresIn: STATE_TTL_SECONDS,
+    audience: STATE_AUDIENCE,
+    algorithm: 'HS256'
+  });
+  res.cookie(STATE_COOKIE, stateToken, { ...stateCookieOptions(), maxAge: STATE_TTL_SECONDS * 1000 });
 
-    let uid;
-    if (mode === 'link') {
-      const user = await sessionUser(req);
-      if (!user) return fail(res, 'session_required');
-      uid = user._id.toString();
-    }
+  const url = new URL(provider.authorizeUrl);
+  url.search = new URLSearchParams({
+    client_id: provider.clientId,
+    redirect_uri: provider.redirectUri,
+    response_type: 'code',
+    scope: provider.scope,
+    state,
+    code_challenge: challenge,
+    code_challenge_method: 'S256',
+    ...provider.extraAuthorizeParams
+  }).toString();
+  return url.toString();
+};
 
-    const state = base64url(crypto.randomBytes(24));
-    const verifier = base64url(crypto.randomBytes(32));
-    const challenge = base64url(crypto.createHash('sha256').update(verifier).digest());
+const start = (req, res) => {
+  const provider = getProvider(req.params.provider);
+  if (!provider) return fail(res, 'disabled');
+  if (!startQuery.safeParse(req.query).success) return fail(res, 'invalid_request');
+  return res.redirect(302, beginFlow(res, provider, { mode: 'login' }));
+};
 
-    const stateToken = jwt.sign({ p: provider.name, mode, state, verifier, uid }, process.env.JWT_SECRET, {
-      expiresIn: STATE_TTL_SECONDS,
-      audience: STATE_AUDIENCE,
-      algorithm: 'HS256'
-    });
-    res.cookie(STATE_COOKIE, stateToken, { ...stateCookieOptions(), maxAge: STATE_TTL_SECONDS * 1000 });
-
-    const url = new URL(provider.authorizeUrl);
-    url.search = new URLSearchParams({
-      client_id: provider.clientId,
-      redirect_uri: provider.redirectUri,
-      response_type: 'code',
-      scope: provider.scope,
-      state,
-      code_challenge: challenge,
-      code_challenge_method: 'S256',
-      ...provider.extraAuthorizeParams
-    }).toString();
-
-    return res.redirect(302, url.toString());
-  } catch (error) {
-    return next(error);
+// An open session alone isn't enough to change how the account signs in.
+const confirmPassword = async (req) => {
+  const attemptKey = `confirm:${req.user._id}`;
+  if (!(await claimAttempt(attemptKey))) {
+    throw new HttpError(429, 'Too many wrong passwords. Wait 15 minutes and try again.');
   }
+  const user = await User.findById(req.user._id);
+  // 403, because the app treats a 401 as an ended session.
+  if (!user?.password || !(await bcrypt.compare(req.body.password, user.password))) {
+    throw new HttpError(403, 'Wrong password.');
+  }
+  await releaseAttempt(attemptKey);
+  return user;
+};
+
+// tokenVersion was just bumped, which ends every session; this one carries on with its original time limit.
+const keepThisSession = (req, res, user) => {
+  const { st, iat } = verifySessionToken(req.cookies[COOKIE_NAME]);
+  setSessionCookie(res, signSessionToken(user, st || iat));
+};
+
+const startLink = async (req, res) => {
+  const provider = getProvider(req.params.provider);
+  if (!provider) throw new HttpError(404, 'That sign-in option is not available.');
+  const user = await confirmPassword(req);
+  if (user.oauth?.[provider.name]?.providerId) {
+    throw new HttpError(409, 'An account is already linked. Unlink it first.');
+  }
+  return res.json({ url: beginFlow(res, provider, { mode: 'link', uid: user._id.toString() }) });
 };
 
 const readState = (req, providerName) => {
@@ -219,10 +241,13 @@ const callback = async (req, res, next) => {
       if (linkedUser && linkedUser._id.toString() !== user._id.toString()) {
         return fail(res, 'linked_elsewhere', returnPath);
       }
-      await User.updateOne(
-        { _id: user._id },
-        { $set: { [`oauth.${provider.name}`]: identityFields(provider.name, profile) } }
+      const updated = await User.findOneAndUpdate(
+        { _id: user._id, [`oauth.${provider.name}.providerId`]: { $exists: false } },
+        { $set: { [`oauth.${provider.name}`]: identityFields(provider.name, profile) }, $inc: { tokenVersion: 1 } },
+        { returnDocument: 'after' }
       );
+      if (!updated) return fail(res, 'already_linked', returnPath);
+      keepThisSession(req, res, updated);
       await audit('USER_OAUTH_LINKED', user, { username: user.username, provider: provider.name });
       return res.redirect(302, '/?oauth=linked');
     }
@@ -303,16 +328,15 @@ const unlink = async (req, res) => {
   const name = req.params.provider;
   if (!PROVIDER_NAMES.includes(name)) return res.status(404).json({ message: 'Unknown provider.' });
 
-  const user = await User.findById(req.user._id).select('password oauth username');
-  if (!user?.oauth?.[name]?.providerId) return res.status(404).json({ message: 'That account is not linked.' });
-
-  const hasOtherMethod =
-    Boolean(user.password) || PROVIDER_NAMES.some((other) => other !== name && user.oauth?.[other]?.providerId);
-  if (!hasOtherMethod) {
-    return res.status(409).json({ message: 'This is your only sign-in method. Set a password before unlinking it.' });
-  }
-
-  await User.updateOne({ _id: user._id }, { $unset: { [`oauth.${name}`]: '' } });
+  // The password just confirmed is still there afterwards, so this can't remove the last way in.
+  const user = await confirmPassword(req);
+  const updated = await User.findOneAndUpdate(
+    { _id: user._id, [`oauth.${name}.providerId`]: { $exists: true } },
+    { $unset: { [`oauth.${name}`]: '' }, $inc: { tokenVersion: 1 } },
+    { returnDocument: 'after' }
+  );
+  if (!updated) return res.status(404).json({ message: 'That account is not linked.' });
+  keepThisSession(req, res, updated);
   await audit('USER_OAUTH_UNLINKED', user, { username: user.username, provider: name });
   return res.json({ message: 'Unlinked.' });
 };
@@ -324,6 +348,7 @@ module.exports = {
   getSetup,
   setupPassword,
   listLinks,
+  startLink,
   unlink,
   STATE_COOKIE,
   SETUP_COOKIE

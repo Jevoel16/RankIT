@@ -1,6 +1,6 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
-import { OAuthButtons, oauthErrorMessage } from './OAuth';
+import { ConnectedAccountsModal, OAuthButtons, oauthErrorMessage } from './OAuth';
 
 const respond = (body) =>
   vi.stubGlobal(
@@ -42,4 +42,30 @@ test('reserves space while providers load', () => {
 test('maps unknown error codes to a generic message', () => {
   expect(oauthErrorMessage('pending')).toMatch(/assign your role/i);
   expect(oauthErrorMessage('<script>')).toBe('Sign-in failed. Please try again.');
+});
+
+test('asks for the password before unlinking, and shows a wrong one', async () => {
+  const github = { id: 'github', label: 'GitHub', linked: true, account: 'ana-c' };
+  const fetchMock = vi.fn(async (_url, options) => {
+    const refused = options.method === 'DELETE';
+    return {
+      ok: !refused,
+      status: refused ? 403 : 200,
+      headers: { get: () => 'application/json' },
+      json: async () => (refused ? { message: 'Wrong password.' } : { hasPassword: true, providers: [github] })
+    };
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  render(<ConnectedAccountsModal open onClose={() => {}} />);
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Unlink GitHub' }));
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+
+  fireEvent.change(screen.getByLabelText(/your password, to unlink github/i), { target: { value: 'a-guess' } });
+  fireEvent.click(screen.getAllByRole('button', { name: 'Unlink GitHub' })[1]);
+  expect(await screen.findByRole('alert')).toHaveTextContent('Wrong password.');
+  expect(fetchMock).toHaveBeenLastCalledWith(
+    '/api/auth/github/link',
+    expect.objectContaining({ method: 'DELETE', body: JSON.stringify({ password: 'a-guess' }) })
+  );
 });

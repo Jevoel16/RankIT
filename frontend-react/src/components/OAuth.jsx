@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { fetchLinkedAccounts, fetchOAuthProviders, oauthStartUrl, unlinkProvider } from '../api';
-import { Button, Modal, Skeleton } from './ui';
+import { fetchLinkedAccounts, fetchOAuthProviders, oauthStartUrl, startProviderLink, unlinkProvider } from '../api';
+import { Button, FormField, Modal, Skeleton } from './ui';
 
 // Fixed messages for the codes the API puts in ?oauth_error=; unknown codes get a generic text.
 export const OAUTH_ERRORS = {
@@ -11,6 +11,7 @@ export const OAUTH_ERRORS = {
   unverified_email: 'Your Google email address is not verified yet.',
   pending: 'Waiting for an admin to assign your role.',
   linked_elsewhere: 'That account is already linked to another RankIT user.',
+  already_linked: 'An account is already linked. Unlink it first.',
   session_required: 'Sign in first, then link the account.',
   disabled: 'This account is disabled, or that sign-in option is not available. Contact an admin.'
 };
@@ -94,7 +95,10 @@ export function OAuthButtons() {
 export function ConnectedAccountsModal({ open, onClose, notice }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
-  const [busy, setBusy] = useState('');
+  // The provider being linked or unlinked; the change waits for the password.
+  const [target, setTarget] = useState(null);
+  const [password, setPassword] = useState('');
+  const [saving, setSaving] = useState(false);
 
   const load = useCallback(
     () =>
@@ -109,17 +113,32 @@ export function ConnectedAccountsModal({ open, onClose, notice }) {
 
   useEffect(() => {
     if (open) load();
+    else setTarget(null);
   }, [open, load]);
 
-  const onUnlink = async (provider) => {
-    setBusy(provider);
+  const choose = (provider) => {
+    setTarget(provider);
+    setPassword('');
+    setError('');
+  };
+
+  const onConfirm = async (event) => {
+    event.preventDefault();
+    setSaving(true);
+    setError('');
     try {
-      await unlinkProvider(provider);
-      await load();
+      if (target.linked) {
+        await unlinkProvider(target.id, password);
+        setTarget(null);
+        await load();
+      } else {
+        const { url } = await startProviderLink(target.id, password);
+        window.location.assign(url);
+      }
     } catch (err) {
       setError(err.message);
     } finally {
-      setBusy('');
+      setSaving(false);
     }
   };
 
@@ -157,18 +176,44 @@ export function ConnectedAccountsModal({ open, onClose, notice }) {
                 <strong>{provider.label}</strong>
                 <span className="muted">{provider.linked ? provider.account || 'Linked' : 'Not linked'}</span>
               </span>
-              {provider.linked ? (
-                <Button size="sm" variant="ghost" loading={busy === provider.id} onClick={() => onUnlink(provider.id)}>
-                  Unlink
-                </Button>
-              ) : (
-                <a className="ui-btn ui-btn--secondary ui-btn--sm" href={oauthStartUrl(provider.id, { mode: 'link' })}>
-                  Link
-                </a>
-              )}
+              <Button
+                size="sm"
+                variant={provider.linked ? 'ghost' : 'secondary'}
+                aria-label={`${provider.linked ? 'Unlink' : 'Link'} ${provider.label}`}
+                disabled={saving}
+                onClick={() => choose(provider)}
+              >
+                {provider.linked ? 'Unlink' : 'Link'}
+              </Button>
             </li>
           ))}
         </ul>
+        {target && (
+          <form className="form-stack" onSubmit={onConfirm}>
+            <FormField
+              label={`Your password, to ${target.linked ? 'unlink' : 'link'} ${target.label}`}
+              hint="Your other devices will be signed out."
+              required
+            >
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password"
+                maxLength={200}
+                autoFocus
+              />
+            </FormField>
+            <span className="button-row">
+              <Button type="submit" variant="primary" loading={saving} disabled={!password}>
+                {target.linked ? `Unlink ${target.label}` : `Continue to ${target.label}`}
+              </Button>
+              <Button variant="ghost" disabled={saving} onClick={() => setTarget(null)}>
+                Cancel
+              </Button>
+            </span>
+          </form>
+        )}
       </div>
     </Modal>
   );

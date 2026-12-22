@@ -37,10 +37,10 @@ Revokes the current token (bumps `tokenVersion`, which also ends the user's othe
 No auth, works while the database is down. `200 { "providers": [{ "id": "google", "label": "Google" }, { "id": "github", "label": "GitHub" }] }` (only providers with credentials set).
 
 ### `GET /api/auth/:provider/start`
-Browser redirect to Google or GitHub with state and PKCE. `?mode=link` links the provider to the signed-in account instead.
+Browser redirect to Google or GitHub with state and PKCE.
 
 ### `GET /api/auth/:provider/callback`
-Provider redirect target. Ends in a redirect: `/setup-password` (first sign-in), `/login?oauth=pending` (no role yet), `/login` (signed in) or `/login?oauth_error=<code>`.
+Provider redirect target. Ends in a redirect: `/setup-password` (first sign-in), `/login?oauth=pending` (no role yet), `/login` (signed in) or `/login?oauth_error=<code>`. Linking ends at `/?oauth=linked` or `/?oauth_error=<code>`.
 
 ### `GET /api/auth/setup`
 Needs the short-lived setup cookie from the callback. `200 { "username": "ana.cruz" }`
@@ -52,8 +52,11 @@ Request `{ "password": "a-long-pass", "confirmPassword": "a-long-pass" }`
 ### `GET /api/auth/links`
 Signed in. `200 { "hasPassword": true, "providers": [{ "id": "github", "label": "GitHub", "linked": true, "account": "ana-c" }] }`
 
+### `POST /api/auth/:provider/link`
+Signed in. Request `{ "password": "correct-horse-1" }`. `200 { "url": "https://github.com/login/oauth/authorize?…" }`, the page to open next. `403` for a wrong password, `409` if that provider is already linked, `429` after 10 wrong passwords in 15 minutes. Finishing the link ends the user's other sessions.
+
 ### `DELETE /api/auth/:provider/link`
-Signed in. `200 { "message": "Unlinked." }`, or `409` when it is the only sign-in method left.
+Signed in. Request `{ "password": "correct-horse-1" }`. `200 { "message": "Unlinked." }` and ends the user's other sessions. `403` for a wrong password, `404` if it isn't linked, `429` as above.
 
 ## Users (admin)
 

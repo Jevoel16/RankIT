@@ -36,6 +36,7 @@ module.exports = {
     username: z.string().trim().min(1, 'is required').max(100),
     password: z.string().min(1, 'is required').max(200)
   }),
+  confirmPassword: z.object({ password: z.string().min(1, 'is required').max(200) }),
   setupPassword: z
     .object({ password: newPassword, confirmPassword: z.string().max(128) })
     .refine((data) => data.password === data.confirmPassword, {

@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import helpers from './helpers';
 
-const { APP_HEADER, startApp, stopApp, createUser, loginAs, request } = helpers;
+const { APP_HEADER, PASSWORD, startApp, stopApp, createUser, loginAs, request } = helpers;
 
 let app;
 let User;
@@ -166,41 +166,92 @@ describe('oauth sign-up and sign-in', () => {
 });
 
 describe('linking accounts', () => {
-  it('requires a session to link', async () => {
-    const res = await request(app).get('/api/auth/github/start').query({ mode: 'link' });
-    expect(res.headers.location).toBe('/login?oauth_error=session_required');
+  const password = PASSWORD;
+
+  // Confirms the password, then follows the provider round trip on the same agent.
+  const link = async (agent, provider) => {
+    const res = await agent.post(`/api/auth/${provider}/link`).send({ password });
+    expect(res.status).toBe(200);
+    const state = new URL(res.body.url).searchParams.get('state');
+    return agent.get(`/api/auth/${provider}/callback`).query({ code: 'auth-code', state });
+  };
+
+  it('needs a session, and a plain link cannot start it', async () => {
+    const res = await request(app).post('/api/auth/github/link').set(APP_HEADER).send({ password });
+    expect(res.status).toBe(401);
+    const agent = await loginAs(app, await createUser('clicker', 'tabulator'));
+    const plain = await agent.get('/api/auth/github/start').query({ mode: 'link' });
+    expect(plain.headers.location).toBe('/login?oauth_error=invalid_request');
   });
 
-  it('links GitHub to an existing admin, then signs in with it', async () => {
+  it('refuses to link or unlink without the right password', async () => {
+    const user = await createUser('unlocked', 'tabulator');
+    await User.updateOne(
+      { _id: user._id },
+      { $set: { 'oauth.google': { providerId: 'g-1', email: 'u@example.com' } } }
+    );
+    const agent = await loginAs(app, user);
+
+    expect((await agent.post('/api/auth/github/link').send({})).status).toBe(400);
+    expect((await agent.post('/api/auth/github/link').send({ password: 'a-guess' })).status).toBe(403);
+    expect((await agent.delete('/api/auth/google/link').send({ password: 'a-guess' })).status).toBe(403);
+    // 403 keeps the session; the app signs out on 401.
+    expect((await agent.get('/api/users/me')).status).toBe(200);
+    expect((await User.findById(user._id)).oauth.google.providerId).toBe('g-1');
+
+    for (let i = 0; i < 8; i += 1) await agent.post('/api/auth/github/link').send({ password: 'a-guess' });
+    expect((await agent.post('/api/auth/github/link').send({ password })).status).toBe(429);
+  });
+
+  it('links GitHub, ends the other sessions, then signs in with it', async () => {
     const admin = await createUser('linker', 'admin');
     const agent = await loginAs(app, admin);
+    const elsewhere = await loginAs(app, admin);
     mockProvider({ id: 42, login: 'linker-gh' });
-    const res = await runFlow(agent, 'github', { mode: 'link' });
-    expect(res.headers.location).toBe('/?oauth=linked');
+    expect((await link(agent, 'github')).headers.location).toBe('/?oauth=linked');
+    expect((await elsewhere.get('/api/users/me')).status).toBe(401);
 
     const links = await agent.get('/api/auth/links');
     expect(links.body.providers.find((p) => p.id === 'github')).toMatchObject({ linked: true, account: 'linker-gh' });
 
-    mockProvider({ id: 42, login: 'linker-gh' });
     const signIn = await runFlow(request.agent(app), 'github', {});
     expect(signIn.headers.location).toBe('/login');
   });
 
-  it('will not link an identity that belongs to someone else', async () => {
-    const other = await createUser('other', 'tabulator');
-    const agent = await loginAs(app, other);
-    mockProvider({ id: 42, login: 'linker-gh' });
-    const res = await runFlow(agent, 'github', { mode: 'link' });
-    expect(res.headers.location).toBe('/?oauth_error=linked_elsewhere');
+  it('will not replace a linked account', async () => {
+    const agent = await loginAs(app, { username: 'linker' });
+    const res = await agent.post('/api/auth/github/link').send({ password });
+    expect(res.status).toBe(409);
   });
 
-  // Active accounts always have a password, so an OAuth link can be removed.
-  it('unlinks a provider', async () => {
-    const admin = await User.findOne({ 'oauth.github.providerId': '42' });
-    const agent = await loginAs(app, admin);
-    const unlinked = await agent.delete('/api/auth/github/link');
-    expect(unlinked.status).toBe(200);
-    const again = await agent.delete('/api/auth/github/link');
-    expect(again.status).toBe(404);
+  it('will not replace an account linked while the provider page was open', async () => {
+    const user = await createUser('racer', 'tabulator');
+    const agent = await loginAs(app, user);
+    const res = await agent.post('/api/auth/github/link').send({ password });
+    await User.updateOne({ _id: user._id }, { $set: { 'oauth.github': { providerId: '77', login: 'first' } } });
+    mockProvider({ id: 78, login: 'second' });
+    const state = new URL(res.body.url).searchParams.get('state');
+    const back = await agent.get('/api/auth/github/callback').query({ code: 'auth-code', state });
+    expect(back.headers.location).toBe('/?oauth_error=already_linked');
+    expect((await User.findById(user._id)).oauth.github.providerId).toBe('77');
+  });
+
+  it('will not link an identity that belongs to someone else', async () => {
+    const agent = await loginAs(app, await createUser('other', 'tabulator'));
+    mockProvider({ id: 42, login: 'linker-gh' });
+    expect((await link(agent, 'github')).headers.location).toBe('/?oauth_error=linked_elsewhere');
+  });
+
+  it('unlinks a provider and ends the sessions opened with it', async () => {
+    mockProvider({ id: 42, login: 'linker-gh' });
+    const viaGitHub = request.agent(app);
+    await runFlow(viaGitHub, 'github', {});
+    expect((await viaGitHub.get('/api/users/me')).status).toBe(200);
+
+    const agent = await loginAs(app, { username: 'linker' });
+    expect((await agent.delete('/api/auth/github/link').send({ password })).status).toBe(200);
+    expect((await viaGitHub.get('/api/users/me')).status).toBe(401);
+    expect((await agent.get('/api/users/me')).status).toBe(200);
+    expect((await agent.delete('/api/auth/github/link').send({ password })).status).toBe(404);
   });
 });

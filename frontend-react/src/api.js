@@ -310,9 +310,8 @@ export function updateCommunityEventAccess(eventId, body) {
 }
 
 // OAuth sign-in starts with a full-page navigation to the API, which redirects to Google/GitHub.
-export function oauthStartUrl(provider, params = {}) {
-  const query = new URLSearchParams(params).toString();
-  return `${API_BASE}/auth/${encodeURIComponent(provider)}/start${query ? `?${query}` : ''}`;
+export function oauthStartUrl(provider) {
+  return `${API_BASE}/auth/${encodeURIComponent(provider)}/start`;
 }
 
 export function fetchOAuthProviders() {
@@ -323,6 +322,11 @@ export function fetchLinkedAccounts() {
   return request('/auth/links');
 }
 
-export function unlinkProvider(provider) {
-  return request(`/auth/${encodeURIComponent(provider)}/link`, { method: 'DELETE' });
+// Returns the provider page to open; the round trip ends back on the home page.
+export function startProviderLink(provider, password) {
+  return request(`/auth/${encodeURIComponent(provider)}/link`, jsonBody('POST', { password }));
+}
+
+export function unlinkProvider(provider, password) {
+  return request(`/auth/${encodeURIComponent(provider)}/link`, jsonBody('DELETE', { password }));
 }
