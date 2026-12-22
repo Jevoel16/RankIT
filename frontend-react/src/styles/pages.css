@@ -1427,3 +1427,9 @@
 .statement li {
   text-wrap: pretty;
 }
+
+.auth__note {
+  font-size: var(--text-sm);
+  text-align: center;
+  text-wrap: pretty;
+}

@@ -183,12 +183,14 @@ export default function AppShell({ children, bare = false }) {
 
       <footer className="site-footer no-print">
         <nav aria-label="About RankIT">
+          <NavLink to="/privacy">Privacy</NavLink>
           <NavLink to="/accessibility">Accessibility</NavLink>
         </nav>
         <p>
           Built by <a href="https://github.com/Jevoel16">Sprucetrap</a>.
         </p>
         <a href="https://github.com/Jevoel16/RankIT/blob/main/LICENSE">License</a>
+        <p>Your theme and ranking view are saved in this browser when you change them.</p>
       </footer>
     </div>
   );

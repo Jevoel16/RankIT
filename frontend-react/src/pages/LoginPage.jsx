@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { OAuthButtons, oauthErrorMessage } from '../components/OAuth';
 import { Button, FormField } from '../components/ui';
 import { useAuth } from '../hooks/useAuth';
@@ -98,6 +98,11 @@ export default function LoginPage() {
             Sign in
           </Button>
         </form>
+
+        <p className="muted auth__note">
+          Signing in uses cookies. They keep you signed in for up to 12 hours and remember this browser for 30 days. See{' '}
+          <Link to="/privacy">Privacy</Link>.
+        </p>
       </div>
     </section>
   );

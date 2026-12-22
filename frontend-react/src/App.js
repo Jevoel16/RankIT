@@ -12,6 +12,7 @@ import SetupPasswordPage from './pages/SetupPasswordPage.jsx';
 import CommunityHome from './pages/CommunityHome.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
 import AccessibilityPage from './pages/AccessibilityPage.jsx';
+import PrivacyPage from './pages/PrivacyPage.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import { Skeleton } from './components/ui';
 
@@ -51,6 +52,7 @@ function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/setup-password" element={<SetupPasswordPage />} />
         <Route path="/accessibility" element={<AccessibilityPage />} />
+        <Route path="/privacy" element={<PrivacyPage />} />
         <Route
           path="/tabulator"
           element={

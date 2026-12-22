@@ -9,7 +9,7 @@ How RankIT covers each item of my security checklist. Paths are under `backend/`
 | 3 | Per-user data scoping | `authorizeEventAssignment` limits tabulators to their assigned events; tabulators only list their own events. |
 | 4 | Email verification | N/A: there's no email sign-up. Accounts come from Google (verified email required) or GitHub. |
 | 5 | Password hashing | bcrypt, cost 12. |
-| 6 | No tokens in localStorage | Session JWT in an httpOnly, SameSite=Lax cookie (Secure in production), scoped to `/api`. localStorage only caches `{ id, username, role }` for first paint. |
+| 6 | No tokens in localStorage | Session JWT in an httpOnly, SameSite=Lax cookie (Secure in production), scoped to `/api`. localStorage only caches `{ id, username, role }` for first paint, the last open tab and event, and the theme. Signing out or an ended session removes the ones tied to a user. `/privacy` lists every key; `PrivacyPage.test.jsx` fails if one is missing. |
 | 7 | No secrets in the bundle | The frontend reads only `VITE_API_URL`. |
 | 8 | `.env` out of git | `.gitignore` covers `.env`; `backend/.env.example` and `frontend-react/.env.example` hold placeholders. |
 | 9 | No secrets or personal data in logs | Errors log `req.path` (no query string, so no OAuth codes). Audit metadata holds usernames and roles, not passwords or tokens. |
@@ -31,7 +31,7 @@ How RankIT covers each item of my security checklist. Paths are under `backend/`
 | 25 | Limits | 100 KB request bodies; list caps (`utils/listLimit.js`); every query stops after 10 s (`config/db.js`); Vercel stops a function at 30 s. |
 | 26 | Redirect and SSRF allowlists | OAuth redirects go to fixed paths; outbound requests go only to the hard-coded Google and GitHub URLs; the HTTPS redirect is built from `APP_URL`, not the `Host` header. |
 | 27 | Secret scanning | gitleaks job in `.github/workflows/ci.yml` over the full history. A secret that was ever committed gets rotated, not just deleted. |
-| 28 | Least privilege and minimum data | Stored per user: username, password hash, role, provider ids, Google email or GitHub login. The Atlas user should only have readWrite on the RankIT database. |
+| 28 | Least privilege and minimum data | Stored per user: username, password hash, role, provider ids, Google email or GitHub login. Per contestant: name, number, scores and deductions; per score sheet or match: the judge's name. The Atlas user should only have readWrite on the RankIT database. |
 | 29 | This file | Linked from the README. |
 | 30 | Modern Web Guidance `security/` guides | Checked the sign-in and sign-up form guides on 2026-11-17. The sign-in form (`frontend-react/src/pages/LoginPage.jsx`) uses `autocomplete="username"` and `current-password`; password setup uses `new-password` with the username in the form so managers save the pair. Passkeys are not built: accounts already sign in through Google or GitHub. No user HTML is rendered, so the Trusted Types and HTML sanitizing guides don't apply. |
 
