@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { clearUserState } from './usePersistentState';
 import { UNAUTHORIZED_EVENT, fetchCurrentUser, login as loginRequest, logout as logoutRequest } from '../api';
 
 const AuthContext = createContext(null);
@@ -33,6 +34,7 @@ export function AuthProvider({ children }) {
 
   const clearSession = useCallback(() => {
     storeUser(null);
+    clearUserState();
     setUser(null);
   }, []);
 

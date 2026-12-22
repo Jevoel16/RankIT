@@ -1,12 +1,17 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { UNAUTHORIZED_EVENT } from '../api';
 import { AuthProvider, useAuth } from './useAuth';
 
 function Status() {
-  const { isAuthenticated, user } = useAuth();
-  return <p>{isAuthenticated ? `signed in as ${user.role}` : 'signed out'}</p>;
+  const { isAuthenticated, user, logout } = useAuth();
+  return (
+    <>
+      <p>{isAuthenticated ? `signed in as ${user.role}` : 'signed out'}</p>
+      <button onClick={logout}>Sign out</button>
+    </>
+  );
 }
 
 function LoginNotice() {
@@ -59,10 +64,28 @@ test('an unauthorized response signs out and redirects to login with a notice', 
   );
 
   await screen.findByText('signed in as admin');
+  localStorage.setItem('rankit_ui_admin_1', '{}');
   act(() => {
     window.dispatchEvent(new CustomEvent(UNAUTHORIZED_EVENT));
   });
 
   expect(await screen.findByText(/session expired/i)).toBeInTheDocument();
-  expect(localStorage.getItem('rankit_user')).toBeNull();
+  expect(localStorage).toHaveLength(0);
+});
+
+test('signing out removes the cached profile and per-user choices', async () => {
+  render(
+    <MemoryRouter>
+      <AuthProvider>
+        <Status />
+      </AuthProvider>
+    </MemoryRouter>
+  );
+  await screen.findByText('signed in as admin');
+  localStorage.setItem('rankit_ui_admin_1', '{}');
+  localStorage.setItem('rankit_theme', 'dark');
+
+  fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+  expect(await screen.findByText('signed out')).toBeInTheDocument();
+  expect(Object.keys(localStorage)).toEqual(['rankit_theme']);
 });

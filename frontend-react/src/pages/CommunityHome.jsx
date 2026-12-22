@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Podium, RankingList, StatusBadge } from '../components/rankings/Rankings';
 import { EmptyState, ErrorState, Skeleton, TabPanel, Tabs } from '../components/ui';
-import usePersistentState from '../hooks/usePersistentState';
+import usePersistentState, { COMMUNITY_KEY } from '../hooks/usePersistentState';
 import { useCategoryRankings, useEventLeaderboard, useOverallRankings } from '../hooks/usePublicRankings';
 import { isLiveBadge, normalizeCategoryRows, normalizeEventRows, normalizeOverallRows } from '../utils/rankings';
 import usePageTitle from '../hooks/usePageTitle';
@@ -26,7 +26,7 @@ export default function CommunityHome() {
   usePageTitle(null);
   const location = useLocation();
   const notice = new URLSearchParams(location.search).get('notice') || '';
-  const [prefs, setPrefs] = usePersistentState('rankit_ui_community', { view: 'event', eventId: '', category: '' });
+  const [prefs, setPrefs] = usePersistentState(COMMUNITY_KEY, { view: 'event', eventId: '', category: '' });
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
 
