@@ -27,7 +27,7 @@ How RankIT covers each item of my security checklist. Paths are under `backend/`
 | 21 | Security headers | `vercel.json`: CSP with `frame-ancestors 'none'`, HSTS, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`. Helmet sets the same when Express serves the app. |
 | 22 | Session lifecycle | New token on every sign-in. 2-hour idle timeout with a refreshed token while active, 12-hour cap (`JWT_EXPIRES_IN`). Sign-out, password, role and status changes bump `tokenVersion`, which revokes older tokens. The password-setup token is single-use and expires after 15 minutes. |
 | 23 | No account enumeration | Unknown usernames are compared against a dummy bcrypt hash and get the same `401` as a wrong password. The pending sign-up redirect carries no username. |
-| 24 | Access-control tests | `tests/api.test.js`: non-admins on admin routes, superadmin limits, admins on other admins, and one tabulator against another tabulator's event. |
+| 24 | Access-control tests | `tests/roles.test.js`: every role-guarded route against every role and no session. `tests/api.test.js`: superadmin limits, admins on other admins, and one tabulator against another tabulator's event. |
 | 25 | Limits | 100 KB request bodies; list caps (`utils/listLimit.js`); every query stops after 10 s (`config/db.js`); Vercel stops a function at 30 s. |
 | 26 | Redirect and SSRF allowlists | OAuth redirects go to fixed paths; outbound requests go only to the hard-coded Google and GitHub URLs; the HTTPS redirect is built from `APP_URL`, not the `Host` header. |
 | 27 | Secret scanning | gitleaks job in `.github/workflows/ci.yml` over the full history. A secret that was ever committed gets rotated, not just deleted. |
