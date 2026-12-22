@@ -13,6 +13,8 @@
   --text: light-dark(#0f1c2d, #f4f7ff);
   --muted: light-dark(#51637a, #9baac0);
   --accent: light-dark(#0e7fd0, #2fd0ff);
+  /* Darker than the accent in light mode, so link text reaches 4.5:1. */
+  --link: light-dark(#0b6cb5, #2fd0ff);
   --on-accent: light-dark(#ffffff, #06180f);
   --warn: light-dark(#8f5800, #f2b94b);
   --ok: light-dark(#117a50, #22c98d);
