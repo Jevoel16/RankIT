@@ -202,6 +202,11 @@
   min-width: 0;
 }
 
+/* A console with one section has no sidebar, so its panel takes the full width. */
+.console__panel:only-child {
+  grid-column: 1 / -1;
+}
+
 .console__section-title {
   font-size: var(--text-xl);
 }
