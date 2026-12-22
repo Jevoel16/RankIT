@@ -15,3 +15,11 @@ if (typeof HTMLDialogElement !== 'undefined' && !HTMLDialogElement.prototype.sho
     this.dispatchEvent(new Event('close'));
   };
 }
+
+// jsdom hides closed popovers but has no showPopover() to open them.
+if (!HTMLElement.prototype.showPopover) {
+  HTMLElement.prototype.popover = null;
+  HTMLElement.prototype.showPopover = function showPopover() {
+    this.style.display = 'block';
+  };
+}
