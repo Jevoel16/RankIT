@@ -24,7 +24,7 @@ No auth. Pings the database.
 
 ### `POST /api/users/login`
 Rate limited. Request `{ "username": "mark", "password": "correct-horse-1" }`
-`200 { "user": { "id": "6650…", "username": "mark", "role": "admin" } }` and sets the session cookie. Unknown usernames and wrong passwords both get `401 { "message": "Invalid credentials." }`.
+`200 { "user": { "id": "6650…", "username": "mark", "role": "admin" } }` and sets the session cookie. Unknown usernames and wrong passwords both get `401 { "message": "Invalid credentials." }`. `429` after 5 wrong passwords from one address, or 10 for one account from any address, within 15 minutes.
 
 ### `POST /api/users/logout`
 Revokes the current token (bumps `tokenVersion`, which also ends the user's other sessions) and clears the cookie.

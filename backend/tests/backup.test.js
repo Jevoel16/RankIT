@@ -15,6 +15,9 @@ const MODELS = {
   audits: 'Audit'
 };
 
+// Short-lived counters that nobody would want back.
+const NOT_BACKED_UP = ['LoginAttempt'];
+
 let app;
 let admin;
 let backup;
@@ -99,7 +102,7 @@ beforeAll(async () => {
 afterAll(stopApp);
 
 it('covers every collection the app has', () => {
-  expect(Object.values(MODELS).sort()).toEqual(mongoose.modelNames().sort());
+  expect([...Object.values(MODELS), ...NOT_BACKED_UP].sort()).toEqual(mongoose.modelNames().sort());
   for (const key of Object.keys(MODELS)) expect(backup[key]?.length, key).toBeGreaterThan(0);
 });
 

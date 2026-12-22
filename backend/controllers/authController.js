@@ -4,8 +4,11 @@ const {
   signSessionToken,
   verifySessionToken,
   setSessionCookie,
-  clearSessionCookie
+  clearSessionCookie,
+  setDeviceCookie,
+  knownDevice
 } = require('../utils/authCookie');
+const { claimAttempt, releaseAttempt } = require('../utils/passwordAttempts');
 const User = require('../models/User');
 const Audit = require('../models/Audit');
 
@@ -23,15 +26,25 @@ const writeAudit = async ({ action, actorId, entityType, entityId, metadata }) =
 // Accounts are created only through Google/GitHub sign-in; this is the alternative
 // username + password sign-in for accounts that finished the password step.
 const loginUser = async (req, res) => {
-  const { username, password } = req.body;
+  const { password } = req.body;
+  const username = req.body.username.toLowerCase().trim();
 
-  const user = await User.findOne({ username: username.toLowerCase().trim() });
+  const device = knownDevice(req, username);
+  const attemptKey = device ? `device:${device}` : `account:${username}`;
+  if (!(await claimAttempt(attemptKey))) {
+    return res.status(429).json({
+      message: 'Too many sign-in attempts for this account. Wait 15 minutes, or continue with Google or GitHub.'
+    });
+  }
+
+  const user = await User.findOne({ username });
 
   // Accounts that never set a password compare against the dummy hash and fail the same way.
   const matches = await bcrypt.compare(password, user?.password || DUMMY_HASH);
   if (!user || !user.password || !matches) {
     return res.status(401).json({ message: 'Invalid credentials.' });
   }
+  await releaseAttempt(attemptKey);
 
   if (user.disabled) {
     return res.status(403).json({ message: 'Account disabled. Contact an admin.' });
@@ -41,6 +54,7 @@ const loginUser = async (req, res) => {
   }
 
   setSessionCookie(res, signSessionToken(user));
+  setDeviceCookie(res, user.username);
 
   await writeAudit({
     action: 'USER_LOGGED_IN',

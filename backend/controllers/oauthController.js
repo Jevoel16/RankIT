@@ -6,7 +6,13 @@ const User = require('../models/User');
 const { isActive } = User;
 const Audit = require('../models/Audit');
 const { PROVIDER_NAMES, getProvider, enabledProviders, normalizeProfile } = require('../config/oauth');
-const { COOKIE_NAME, signSessionToken, verifySessionToken, setSessionCookie } = require('../utils/authCookie');
+const {
+  COOKIE_NAME,
+  signSessionToken,
+  verifySessionToken,
+  setSessionCookie,
+  setDeviceCookie
+} = require('../utils/authCookie');
 
 const STATE_COOKIE = 'rankit_oauth';
 const STATE_AUDIENCE = 'rankit-oauth';
@@ -182,6 +188,7 @@ const signIn = async (res, user, providerName) => {
   }
   if (user.role === 'pending') return pendingRedirect(res);
   setSessionCookie(res, signSessionToken(user));
+  setDeviceCookie(res, user.username);
   await audit('USER_OAUTH_LOGGED_IN', user, { username: user.username, role: user.role, provider: providerName });
   // The login page sends signed-in users on to their role's home.
   return res.redirect(302, '/login');
@@ -272,6 +279,7 @@ const setupPassword = async (req, res) => {
 
   if (!isActive(updated)) return res.json({ status: 'pending', username: updated.username });
   setSessionCookie(res, signSessionToken(updated));
+  setDeviceCookie(res, updated.username);
   return res.json({
     status: 'active',
     user: { id: updated._id, username: updated.username, role: updated.role }

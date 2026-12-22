@@ -18,7 +18,7 @@ How RankIT covers each item of my security checklist. Paths are under `backend/`
 | 12 | XSS and CSP | React escapes output; no `dangerouslySetInnerHTML`. CSP in `vercel.json` and Helmet; scripts only from `'self'`. |
 | 13 | Upload validation | N/A: no uploads. |
 | 14 | Webhook signatures | N/A: no webhooks. |
-| 15 | Rate limits | `middleware/rateLimit.js`: all of `/api`, tighter on login, OAuth start/callback and password setup. In-memory per instance, so on Vercel it's a floor rather than a global cap. |
+| 15 | Rate limits | `middleware/rateLimit.js`: all of `/api`, tighter on login, OAuth start/callback and password setup. In-memory per instance, so on Vercel it's a floor rather than a global cap. Password attempts are also counted per account in MongoDB, shared by every instance: 10 wrong ones per 15 minutes (`utils/passwordAttempts.js`). |
 | 16 | Tight CORS | `config/cors.js`: the app and API share one origin, so production allows only same-origin requests plus the explicit `CORS_ORIGIN` list, with credentials. Local development with an empty list allows any origin for LAN devices. |
 | 17 | No stack traces in production | Central handler in `utils/httpErrors.js` returns `{ message }` only and a generic 500. |
 | 18 | Patched dependencies | `npm audit --audit-level=high` in CI for both packages. |

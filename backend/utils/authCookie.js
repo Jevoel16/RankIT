@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 
 const COOKIE_NAME = 'rankit_session';
@@ -52,6 +53,33 @@ const setSessionCookie = (res, token) => {
 
 const clearSessionCookie = (res) => res.clearCookie(COOKIE_NAME, cookieOptions());
 
+const DEVICE_COOKIE = 'rankit_device';
+const DEVICE_AUDIENCE = 'rankit-device';
+const DEVICE_SECONDS = 180 * 86400;
+
+// Remembers that this browser signed in as this user, so guesses made elsewhere can't lock it out.
+// It never signs anyone in.
+const setDeviceCookie = (res, username) => {
+  const token = jwt.sign({ username, device: crypto.randomUUID() }, getSecret(), {
+    expiresIn: DEVICE_SECONDS,
+    audience: DEVICE_AUDIENCE,
+    algorithm: 'HS256'
+  });
+  res.cookie(DEVICE_COOKIE, token, { ...cookieOptions(), path: '/api/users/login', maxAge: DEVICE_SECONDS * 1000 });
+};
+
+const knownDevice = (req, username) => {
+  try {
+    const payload = jwt.verify(req.cookies?.[DEVICE_COOKIE], getSecret(), {
+      audience: DEVICE_AUDIENCE,
+      algorithms: ['HS256']
+    });
+    return payload.username === username ? payload.device : null;
+  } catch (_error) {
+    return null;
+  }
+};
+
 module.exports = {
   COOKIE_NAME,
   IDLE_SECONDS,
@@ -60,5 +88,7 @@ module.exports = {
   verifySessionToken,
   shouldRefresh,
   setSessionCookie,
-  clearSessionCookie
+  clearSessionCookie,
+  setDeviceCookie,
+  knownDevice
 };

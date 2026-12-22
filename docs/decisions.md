@@ -57,3 +57,9 @@ Short notes on choices that aren't obvious from the code. Newest at the bottom.
 - **Problem:** the live board, public page, frozen results and master report each had their own ranking code. The report ranked by the sum of sheets and numbered rows 1, 2, 3, so it could disagree with the live board when judges were missing or scores tied.
 - **Choice:** `buildRankings` in `backend/utils/eventStandings.js` is the only per-event ranking. It uses the average sheet total minus deductions and competition ranking (1, 1, 3), like category and overall standings. Tied places get the same points.
 - **Trade-off:** a tie now shares a place on the printed report instead of being split by contestant number.
+
+## Password attempts are counted per account
+- **Problem:** the login limit counted attempts per address, in the memory of each server instance. Guesses spread over many addresses never reached it.
+- **Options:** lock the account after some failures; a CAPTCHA; a shared count per account.
+- **Choice:** count attempts per account in MongoDB, 10 wrong ones per 15 minutes. A browser that has signed in to the account before gets its own count through a signed `rankit_device` cookie.
+- **Trade-off:** someone guessing on purpose can block password sign-in from new browsers for 15 minutes. The owner can still use a browser they signed in on, or Google or GitHub.
