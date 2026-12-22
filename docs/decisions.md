@@ -61,7 +61,7 @@ Short notes on choices that aren't obvious from the code. Newest at the bottom.
 ## Password attempts are counted per account
 - **Problem:** the login limit counted attempts per address, in the memory of each server instance. Guesses spread over many addresses never reached it.
 - **Options:** lock the account after some failures; a CAPTCHA; a shared count per account.
-- **Choice:** count attempts per account in MongoDB, 10 wrong ones per 15 minutes. A browser that has signed in to the account before gets its own count through a signed `rankit_device` cookie.
+- **Choice:** count attempts per account in MongoDB, 10 wrong ones per 15 minutes. A browser that has signed in to the account before gets its own count through a signed `rankit_device` cookie that lasts 30 days, enough to cover the weeks between school events.
 - **Trade-off:** someone guessing on purpose can block password sign-in from new browsers for 15 minutes. The owner can still use a browser they signed in on, or Google or GitHub.
 
 ## Deleting an event deletes its records in order

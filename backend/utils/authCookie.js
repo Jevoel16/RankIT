@@ -55,7 +55,8 @@ const clearSessionCookie = (res) => res.clearCookie(COOKIE_NAME, cookieOptions()
 
 const DEVICE_COOKIE = 'rankit_device';
 const DEVICE_AUDIENCE = 'rankit-device';
-const DEVICE_SECONDS = 180 * 86400;
+// Long enough to cover the weeks between school events; each sign-in starts it again.
+const DEVICE_SECONDS = 30 * 86400;
 
 // Remembers that this browser signed in as this user, so guesses made elsewhere can't lock it out.
 // It never signs anyone in.

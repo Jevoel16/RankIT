@@ -46,6 +46,14 @@ it('stops parallel guesses at one account from many addresses', async () => {
   expect((await signIn('ellis', PASSWORD, '10.1.0.1', device)).status).toBe(429);
 });
 
+it('remembers a browser for 30 days', async () => {
+  await createUser('ari', 'tabulator');
+  const res = await signIn('ari', PASSWORD, '10.3.0.1');
+  const device = res.headers['set-cookie'].find((cookie) => cookie.startsWith('rankit_device='));
+  expect(device).toMatch(/Max-Age=2592000;/);
+  expect(device).toMatch(/HttpOnly/);
+});
+
 it('limits a known browser too', async () => {
   await createUser('kim', 'tabulator');
   const known = await signIn('kim', PASSWORD, '10.2.0.1');
