@@ -1,4 +1,5 @@
 const Event = require('../models/Event');
+const Contestant = require('../models/Contestant');
 const ScoreSheet = require('../models/ScoreSheet');
 const SportsMatch = require('../models/SportsMatch');
 const Audit = require('../models/Audit');
@@ -296,22 +297,37 @@ const updateEvent = async (req, res) => {
   }
 };
 
+// The event goes last: if a step fails, it is still there and deleting it again finishes the job.
+// Deductions are stored on the contestants. Audit entries stay.
 const deleteEvent = async (req, res) => {
-  const event = await Event.findByIdAndDelete(req.params.id);
+  const event = await Event.findById(req.params.id);
   if (!event) {
     return res.status(404).json({ message: 'Event not found.' });
   }
 
-  await writeAudit({
-    action: 'ADMIN_DELETED_EVENT',
-    actorId: req.user._id,
-    eventId: event._id,
-    entityType: 'event',
-    entityId: event._id,
-    metadata: { name: event.name, category: event.category }
-  });
+  const deleted = {};
+  const auditDelete = (action) =>
+    writeAudit({
+      action,
+      actorId: req.user._id,
+      eventId: event._id,
+      entityType: 'event',
+      entityId: event._id,
+      metadata: { name: event.name, category: event.category, deleted }
+    });
 
-  return res.json({ message: 'Event deleted successfully.' });
+  try {
+    deleted.scoreSheets = (await ScoreSheet.deleteMany({ eventId: event._id })).deletedCount;
+    deleted.sportsMatches = (await SportsMatch.deleteMany({ eventId: event._id })).deletedCount;
+    deleted.contestants = (await Contestant.deleteMany({ eventId: event._id })).deletedCount;
+    await Event.deleteOne({ _id: event._id });
+  } catch (error) {
+    await auditDelete('ADMIN_EVENT_DELETE_FAILED');
+    throw error;
+  }
+
+  await auditDelete('ADMIN_DELETED_EVENT');
+  return res.json({ message: 'Event deleted successfully.', deleted });
 };
 
 const getEventUnlockStatus = async (req, res) => {

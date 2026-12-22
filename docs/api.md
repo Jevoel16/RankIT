@@ -109,7 +109,7 @@ Admin. Request `{ "name": "Ms. Intrams", "category": "Special Events Category", 
 Admin. Any create field. `200` with the event. `409` once the event is finalized.
 
 ### `DELETE /api/events/:id`
-Admin. `200 { "message": "Event deleted successfully." }`
+Admin, in any status. Also deletes the event's score sheets, sports matches and contestants with their deductions; audit entries stay. `200 { "message": "Event deleted successfully.", "deleted": { "scoreSheets": 6, "sportsMatches": 0, "contestants": 3 } }`. If it fails partway the event is kept, so send the request again to finish.
 
 ### `GET /api/events/:id/unlock-status`
 `200 { "eventId": "6650…", "requiredTalliers": 3, "currentTallies": 2, "status": "locked", "unlocked": false }` (how many judges have scores in).

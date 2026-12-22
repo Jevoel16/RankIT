@@ -63,3 +63,9 @@ Short notes on choices that aren't obvious from the code. Newest at the bottom.
 - **Options:** lock the account after some failures; a CAPTCHA; a shared count per account.
 - **Choice:** count attempts per account in MongoDB, 10 wrong ones per 15 minutes. A browser that has signed in to the account before gets its own count through a signed `rankit_device` cookie.
 - **Trade-off:** someone guessing on purpose can block password sign-in from new browsers for 15 minutes. The owner can still use a browser they signed in on, or Google or GitHub.
+
+## Deleting an event deletes its records in order
+- **Problem:** deleting an event left its contestants, score sheets and sports matches behind, and analytics still counted them.
+- **Options:** a MongoDB transaction; ordered deletes that can be repeated.
+- **Choice:** ordered deletes, with the event last. Transactions need a replica set: Atlas is one, but a local MongoDB and the test database are standalone.
+- **Trade-off:** a failure partway can leave an event without its scores until an admin deletes it again. The audit trail records what was already deleted.

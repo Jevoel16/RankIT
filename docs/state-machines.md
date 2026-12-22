@@ -18,6 +18,8 @@ Anything else (for example `finalized` → `scheduled`, or a status to itself) i
 
 While `finalized`: no new scores, deductions, pairings or contestants, and no edits through `PUT /api/events/:id`. Renaming a contestant and reassigning the tabulator still go through (see [Known gaps](#known-gaps)).
 
+An event can be deleted in any status. Its score sheets, sports matches and contestants go first and the event last, so a failed delete can be repeated.
+
 Rules that must stay true:
 - A `finalized` event always has `finalizedAt` and its frozen results.
 - Only a `finalized` event stamps "FINALIZED RESULTS" on the PDFs (`finalized` in `GET /api/scores/master/:eventId`).
