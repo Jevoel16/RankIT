@@ -83,8 +83,8 @@ Production runs at `https://rankit.jevoelorbilla.dev` (`www.` redirects there). 
 
 **Google** (Google Cloud Console → APIs & Services):
 1. **OAuth consent screen**: app name `RankIT`, user type External, upload
-   [`docs/brand/oauth-google-120.png`](brand/oauth-google-120.png) as the app logo, scopes `openid`, `email`,
-   `profile`. Publish the app (or add test users while it is in testing).
+   [`docs/brand/oauth-google-120.png`](brand/oauth-google-120.png) as the app logo, scopes `openid` and `email`.
+   Publish the app (or add test users while it is in testing).
 2. **Credentials → Create credentials → OAuth client ID**: Web application. Authorized redirect URI:
    `https://<your-domain>/api/auth/google/callback` (add `http://localhost:3000/api/auth/google/callback` for local
    testing).
