@@ -167,6 +167,12 @@ code {
   margin: 0;
 }
 
+.site-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+}
+
 .site-footer a {
   display: inline-flex;
   align-items: center;
