@@ -108,7 +108,8 @@ const rankRowsByEvent = (rows) => {
   return rankedRows;
 };
 
-const buildBaseContestantScoringPipeline = ({ categoryName } = {}) => {
+// publicOnly leaves out events hidden from the community page; staff standings count every event.
+const buildBaseContestantScoringPipeline = ({ categoryName, publicOnly = false } = {}) => {
   const normalizedCategory = String(categoryName || '')
     .trim()
     .toLowerCase();
@@ -131,7 +132,8 @@ const buildBaseContestantScoringPipeline = ({ categoryName } = {}) => {
     { $unwind: '$event' },
     {
       $match: {
-        ...categoryFilter
+        ...categoryFilter,
+        ...(publicOnly ? { 'event.communityVisible': { $ne: false } } : {})
       }
     },
     {
@@ -210,14 +212,19 @@ const buildBaseContestantScoringPipeline = ({ categoryName } = {}) => {
   return pipeline;
 };
 
-const buildSportsPerEventRows = async ({ categoryName } = {}) => {
+const buildSportsPerEventRows = async ({ categoryName, publicOnly = false } = {}) => {
   const shouldIncludeSports = categoryName ? /^sports events category$/i.test(String(categoryName).trim()) : true;
 
   if (!shouldIncludeSports) {
     return [];
   }
 
-  const sportsEvents = await Event.find({ category: 'Sports Events Category' }).select('_id name category').lean();
+  const sportsEvents = await Event.find({
+    category: 'Sports Events Category',
+    ...(publicOnly ? { communityVisible: { $ne: false } } : {})
+  })
+    .select('_id name category')
+    .lean();
 
   const rows = [];
 
@@ -247,10 +254,10 @@ const buildSportsPerEventRows = async ({ categoryName } = {}) => {
   return rows;
 };
 
-const calculateCategoryRankings = async (categoryName) => {
+const calculateCategoryRankings = async (categoryName, { publicOnly = false } = {}) => {
   const [nonSportsRows, sportsRows] = await Promise.all([
-    Contestant.aggregate([...buildBaseContestantScoringPipeline({ categoryName })]),
-    buildSportsPerEventRows({ categoryName })
+    Contestant.aggregate([...buildBaseContestantScoringPipeline({ categoryName, publicOnly })]),
+    buildSportsPerEventRows({ categoryName, publicOnly })
   ]);
 
   const perEventRows = [...(nonSportsRows || []), ...(sportsRows || [])];
@@ -307,10 +314,10 @@ const calculateCategoryRankings = async (categoryName) => {
   }));
 };
 
-const calculateOverallRankings = async () => {
+const calculateOverallRankings = async ({ publicOnly = false } = {}) => {
   const [nonSportsRows, sportsRows] = await Promise.all([
     Contestant.aggregate([
-      ...buildBaseContestantScoringPipeline(),
+      ...buildBaseContestantScoringPipeline({ publicOnly }),
       {
         $project: {
           _id: 0,
@@ -328,7 +335,7 @@ const calculateOverallRankings = async () => {
         }
       }
     ]),
-    buildSportsPerEventRows()
+    buildSportsPerEventRows({ publicOnly })
   ]);
 
   const perEventRows = [...(nonSportsRows || []), ...(sportsRows || [])];
@@ -507,7 +514,7 @@ const getPublicOverallRankings = async (_req, res) => {
     return res.status(403).json({ message: 'Overall rankings are currently hidden from the community.' });
   }
 
-  const rankings = await calculateOverallRankings();
+  const rankings = await calculateOverallRankings({ publicOnly: true });
 
   return res.json({
     count: rankings.length,
@@ -529,7 +536,7 @@ const getPublicCategoryRankings = async (req, res) => {
     return res.status(400).json({ message: 'categoryName is required.' });
   }
 
-  const rankings = await calculateCategoryRankings(categoryName);
+  const rankings = await calculateCategoryRankings(categoryName, { publicOnly: true });
 
   return res.json({
     category: rankings[0]?.categoryName || categoryName,

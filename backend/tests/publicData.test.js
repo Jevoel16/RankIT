@@ -114,6 +114,31 @@ describe('responses without a sign-in', () => {
   });
 });
 
+describe('hidden events', () => {
+  const setVisible = (eventId, communityVisible) =>
+    admin.patch(`/api/admin/community-access/events/${eventId}`).send({ communityVisible });
+  const namesIn = (res) => res.body.rankings.map((row) => row.contestantName).sort();
+
+  it.each([
+    ['criteria', () => pageantId, CATEGORY, ['Blues', 'Reds'], 'Pageant'],
+    ['sports', () => volleyballId, SPORTS, ['Ana', 'Bea'], 'Volleyball']
+  ])('leave the public standings, not the staff ones (%s)', async (_kind, id, category, left, eventName) => {
+    const path = `category/${encodeURIComponent(category)}`;
+    await setVisible(id(), false);
+
+    const overall = await get('/api/public/overall-leaderboard');
+    expect(namesIn(overall)).toEqual(left);
+    expect(overall.text).not.toContain(eventName);
+    expect((await get(`/api/public/rankings/${path}`)).body.rankings).toEqual([]);
+
+    expect(namesIn(await tab.get('/api/rankings/overall'))).toEqual(['Ana', 'Bea', 'Blues', 'Reds']);
+    expect((await tab.get(`/api/rankings/${path}`)).body.rankings).toHaveLength(2);
+
+    await setVisible(id(), true);
+    expect(namesIn(await get('/api/public/overall-leaderboard'))).toEqual(['Ana', 'Bea', 'Blues', 'Reds']);
+  });
+});
+
 describe('signed-in staff', () => {
   it('still get scores and deductions', async () => {
     const live = await tab.get(`/api/scores/event/${pageantId}`);

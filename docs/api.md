@@ -162,7 +162,7 @@ Signed in staff. `200 { "category": "Special Events Category", "count": 5, "rank
 
 ## Public (no auth)
 
-These return names, ranks and placement points only. Scores, deductions and match results need a staff sign-in; the allowed fields are in `backend/utils/publicRankings.js`.
+These return names, ranks and placement points only. Scores, deductions and match results need a staff sign-in; the allowed fields are in `backend/utils/publicRankings.js`. Events an admin has hidden are left out of all three, so public totals can differ from the staff standings.
 
 ### `GET /api/public/leaderboard?eventId=6650…`
 `200 { "noActiveEvent": false, "events": [{ "eventId": "6650…", "eventName": "Ms. Intrams", "displayStatus": "In-progress" }], "event": { … }, "leaderboard": [{ "contestantId": "6650…", "contestantNumber": 1, "contestantName": "Ana", "liveRank": 1 }], "winners": [], "latestUpdate": { … }, "rankingAccess": { "categoryRankingsEnabled": true, "overallRankingsEnabled": false }, "lastUpdatedAt": "…" }`. With nothing visible: `{ "noActiveEvent": true, "message": "Stay tuned for the next event.", … }`.
