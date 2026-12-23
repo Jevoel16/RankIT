@@ -7,7 +7,7 @@ const PROVIDERS = {
     authorizeUrl: 'https://accounts.google.com/o/oauth2/v2/auth',
     tokenUrl: 'https://oauth2.googleapis.com/token',
     profileUrl: 'https://openidconnect.googleapis.com/v1/userinfo',
-    scope: 'openid email profile',
+    scope: 'openid email',
     extraAuthorizeParams: { prompt: 'select_account' }
   },
   github: {

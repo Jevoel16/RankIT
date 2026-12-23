@@ -53,6 +53,8 @@ describe('oauth providers', () => {
     expect(url.origin).toBe('https://accounts.google.com');
     expect(url.searchParams.get('redirect_uri')).toBe('http://localhost:3000/api/auth/google/callback');
     expect(url.searchParams.get('code_challenge_method')).toBe('S256');
+    // Only what the account keeps: the id and the verified email.
+    expect(url.searchParams.get('scope')).toBe('openid email');
     expect(res.headers['set-cookie'].join(';')).toMatch(/rankit_oauth=.*HttpOnly/);
   });
 
