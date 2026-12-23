@@ -109,7 +109,7 @@ it('covers every collection the app has', () => {
 it('gives back the same data after a restore', async () => {
   const volleyball = backup.events.find((event) => event.name === 'Volleyball');
   const before = await leaderboard(volleyball._id);
-  expect(before[0]).toMatchObject({ contestantName: 'Blues', wins: 1 });
+  expect(before[0]).toMatchObject({ contestantName: 'Blues', liveRank: 1 });
 
   await restore(backup);
   admin = await loginAs(app, { username: 'mark' });

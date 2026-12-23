@@ -162,14 +162,16 @@ Signed in staff. `200 { "category": "Special Events Category", "count": 5, "rank
 
 ## Public (no auth)
 
+These return names, ranks and placement points only. Scores, deductions and match results need a staff sign-in; the allowed fields are in `backend/utils/publicRankings.js`.
+
 ### `GET /api/public/leaderboard?eventId=6650…`
-`200 { "noActiveEvent": false, "events": [{ "eventId": "6650…", "eventName": "Ms. Intrams", "displayStatus": "In-progress" }], "event": { … }, "leaderboard": [{ "contestantName": "Ana", "liveRank": 1, "averageScore": 45.5 }], "winners": [], "latestUpdate": { … }, "rankingAccess": { "categoryRankingsEnabled": true, "overallRankingsEnabled": false }, "lastUpdatedAt": "…" }`. With nothing visible: `{ "noActiveEvent": true, "message": "Stay tuned for the next event.", … }`.
+`200 { "noActiveEvent": false, "events": [{ "eventId": "6650…", "eventName": "Ms. Intrams", "displayStatus": "In-progress" }], "event": { … }, "leaderboard": [{ "contestantId": "6650…", "contestantNumber": 1, "contestantName": "Ana", "liveRank": 1 }], "winners": [], "latestUpdate": { … }, "rankingAccess": { "categoryRankingsEnabled": true, "overallRankingsEnabled": false }, "lastUpdatedAt": "…" }`. With nothing visible: `{ "noActiveEvent": true, "message": "Stay tuned for the next event.", … }`.
 
 ### `GET /api/public/rankings/category/:categoryName`
-Same shape as the staff category rankings. `403` while an admin hides them.
+The staff category rankings without scores or deductions. `403` while an admin hides them.
 
 ### `GET /api/public/overall-leaderboard`
-Same shape as the staff overall rankings. `403` while hidden.
+The staff overall rankings without scores or deductions. `403` while hidden.
 
 ## Assignments
 

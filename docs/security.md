@@ -6,7 +6,7 @@ How RankIT covers each item of my security checklist. Paths are under `backend/`
 |---|---|---|
 | 1 | Admin routes protected | `authorize()` in `middleware/authMiddleware.js` on every admin, audit, analytics and recovery route. Roles are exact: the superadmin only reaches `/api/recovery`. |
 | 2 | Access control on the server | Every non-public router runs `authenticate`; the UI only hides what the server already refuses. |
-| 3 | Per-user data scoping | `authorizeEventAssignment` limits tabulators to their assigned events; tabulators only list their own events. |
+| 3 | Per-user data scoping | `authorizeEventAssignment` limits tabulators to their assigned events; tabulators only list their own events. Public endpoints return names, ranks and placement points, never scores or deductions (`utils/publicRankings.js`). |
 | 4 | Email verification | N/A: there's no email sign-up. Accounts come from Google (verified email required) or GitHub. |
 | 5 | Password hashing | bcrypt, cost 12. |
 | 6 | No tokens in localStorage | Session JWT in an httpOnly, SameSite=Lax cookie (Secure in production), scoped to `/api`. localStorage only caches `{ id, username, role }` for first paint, the last open tab and event, and the theme. Signing out or an ended session removes the ones tied to a user. `/privacy` lists every key; `PrivacyPage.test.jsx` fails if one is missing. |

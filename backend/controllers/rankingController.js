@@ -5,6 +5,7 @@ const Audit = require('../models/Audit');
 const CommunityAccess = require('../models/CommunityAccess');
 const { buildSportsStandings, buildSportsRankings } = require('../utils/sportsStandings');
 const { POINTS_BY_RANK, pointsForRank } = require('../utils/eventStandings');
+const { publicCategoryRow, publicOverallRow } = require('../utils/publicRankings');
 
 const COMMUNITY_ACCESS_KEY = 'public-rankings';
 
@@ -511,7 +512,7 @@ const getPublicOverallRankings = async (_req, res) => {
   return res.json({
     count: rankings.length,
     weightedPointsByRank: POINTS_BY_RANK,
-    rankings,
+    rankings: rankings.map(publicOverallRow),
     calculatedAt: new Date().toISOString()
   });
 };
@@ -533,7 +534,7 @@ const getPublicCategoryRankings = async (req, res) => {
   return res.json({
     category: rankings[0]?.categoryName || categoryName,
     count: rankings.length,
-    rankings,
+    rankings: rankings.map(publicCategoryRow),
     calculatedAt: new Date().toISOString()
   });
 };

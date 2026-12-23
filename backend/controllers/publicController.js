@@ -5,6 +5,7 @@ const SportsMatch = require('../models/SportsMatch');
 const CommunityAccess = require('../models/CommunityAccess');
 const { buildSportsStandings, buildSportsRankings } = require('../utils/sportsStandings');
 const { buildRankings } = require('../utils/eventStandings');
+const { publicEventRow } = require('../utils/publicRankings');
 
 const COMMUNITY_ACCESS_KEY = 'public-rankings';
 
@@ -105,10 +106,10 @@ const getPublicLeaderboard = async (req, res) => {
     contestantId: row.contestantId,
     contestantNumber: row.contestantNumber,
     contestantName: row.contestantName,
-    liveRank: row.rank,
-    averageScore: row.finalScore ?? row.averageScore
+    liveRank: row.rank
   }));
-  const displayLeaderboard = event.eventStatus === 'finalized' && finalResults.length > 0 ? finalResults : leaderboard;
+  const showFrozen = event.eventStatus === 'finalized' && finalResults.length > 0;
+  const displayLeaderboard = (showFrozen ? finalResults : leaderboard).map(publicEventRow);
   const isLive = isEventLiveForCommunity(event);
   const winners = isLive ? [] : displayLeaderboard.slice(0, 3);
 

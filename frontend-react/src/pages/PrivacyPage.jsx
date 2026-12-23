@@ -90,12 +90,11 @@ export default function PrivacyPage() {
           <strong>Judges:</strong> your name and the scores you gave.
         </li>
         <li>
-          <strong>Public:</strong> the live rankings show a contestant&apos;s name, rank and points. The data behind
-          them also holds the number, average score and points deducted, which anyone can look up. Organizers can hide
-          an event. Search engines are asked not to list the site.
+          <strong>Public:</strong> the live rankings give out a contestant&apos;s name, number, rank and placement
+          points. Organizers can hide an event. Search engines are asked not to list the site.
         </li>
         <li>
-          <strong>Staff only:</strong> each judge&apos;s scores, judges&apos; names and the reasons for deductions.
+          <strong>Staff only:</strong> scores, judges&apos; names, and deductions with their reasons.
         </li>
       </ul>
       <p>
