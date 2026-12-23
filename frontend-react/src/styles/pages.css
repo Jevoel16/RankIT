@@ -894,8 +894,18 @@
   background: color-mix(in srgb, var(--bronze) 22%, var(--panel-2));
 }
 
-.podium__place.is-empty {
+/* Empty places fade the shapes, not the text, so "TBD" stays readable in light mode. */
+.is-empty .podium__crown,
+.is-empty .podium__step {
   opacity: 0.45;
+}
+
+.is-empty .podium__rank {
+  color: light-dark(var(--muted), color-mix(in srgb, var(--muted) 45%, transparent));
+}
+
+.is-empty .podium__name {
+  color: light-dark(var(--muted), color-mix(in srgb, var(--text) 45%, transparent));
 }
 
 /* Ranked list */

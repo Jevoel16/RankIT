@@ -52,7 +52,7 @@ p {
 }
 
 a {
-  color: var(--link);
+  color: var(--accent);
 }
 
 label {
